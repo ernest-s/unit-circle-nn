@@ -1,7 +1,7 @@
 # Gap 06 Research Plan: Activation Spectral Bias and the $`2^L`$ Harmonic Crossover (Quadratic vs. Cosine on Circular Inputs)
 
 **Project Type:** Independent Classical ML Side Project  
-**Status:** Active (Planning, revised after review and a one-seed pilot)  
+**Status:** Active: gate passed, step 4 not started, see [Results](#8-results)  
 **Date:** December 2026
 
 ---
@@ -146,7 +146,7 @@ Experiment 1 at $L = 2$, `quad_plain` against `cos_rand`:
 4. **If the gate passes:** run Experiment 2 with the gate models, then add `relu_circ` and `hat_circ` to Experiment 1. About 3 more hours.
 5. **Then, optionally:** the data-size search and H3, and Experiment 3. Fix the details of each before running it.
 
-Results go in this file under `## 8. Results`, whichever way they turn out.
+Results go in this file under [`## 8. Results`](#8-results), whichever way they turn out.
 
 ---
 
@@ -156,3 +156,35 @@ Results go in this file under `## 8. Results`, whichever way they turn out.
 2. **Choraria, M., Dadi, L. T., Chrysos, G. G., Mairal, J., & Cevher, V. (2022).** *The Spectral Bias of Polynomial Neural Networks.* [PDF](../papers/choraria2022_polynomial_spectral_bias.pdf) · [arXiv:2202.13473](https://arxiv.org/abs/2202.13473)
 3. **Huang, T., & Li, Z. (2025).** *Provable Benefits of Sinusoidal Activation for Modular Addition.* [PDF](../papers/huang2025_sinusoidal_modular_addition.pdf) · [arXiv:2511.23443](https://arxiv.org/abs/2511.23443)
 4. **Sitzmann, V., et al. (2020).** *Implicit Neural Representations with Periodic Activation Functions (SIREN).* **NeurIPS 2020**. [PDF](../papers/sitzmann2020_siren.pdf) · [arXiv:2006.09661](https://arxiv.org/abs/2006.09661)
+
+---
+
+## 8. Results
+
+### Gate (December 2026)
+
+**P1 and P2 both pass, so the decision rule says: the ceiling predicts the winner in this setting, continue to step 4.** Full details are in [`gate_experiments.ipynb`](gate_experiments.ipynb), with raw data in [`results/`](results/).
+
+Median test nRMSE over 5 seeds (predicting the mean scores 1), with training error in brackets:
+
+| Model | $M = 2$ | $M = 4$ | $M = 5$ | $M = 6$ |
+| :--- | :---: | :---: | :---: | :---: |
+| `quad_plain` | **0.0001** (0.0001) | **0.000002** (0.000002) | 1.00 (1.00) | 1.00 (1.00) |
+| `quad_ln` | 0.0005 (0.0004) | 0.0018 (0.0009) | 0.43 (0.21) | 0.80 (0.37) |
+| `cos_rand` | 0.0042 (0.0031) | 0.060 (0.022) | 0.27 (0.024) | **0.34** (0.11) |
+| `gelu_circ` | 0.0020 (0.0016) | 0.045 (0.017) | **0.19** (0.017) | 0.39 (0.021) |
+
+* **P1 (at the ceiling): pass.** At $M = 4$, `quad_plain` beats `cos_rand` on 5/5 seeds.
+* **P2 (just above it): pass.** At $M = 5$, `cos_rand` beats `quad_plain` on 5/5 seeds, with 73% lower error.
+* **Implementation check: pass.** `quad_plain` scores 1.00 at $M = 5$ and $M = 6$. Its tuned settings there use very strong weight decay, because the best it can do is predict the mean.
+* **H1 and H2: supported,** each comparison on 5/5 seeds.
+* **H3 and H4: not tested yet.**
+
+**Exploratory observations (not predicted):**
+* **Cosine is not special above the ceiling.** `gelu_circ` is better than `cos_rand` at $M = 2$, 4 and 5. At $M = 6$ neither is better (`gelu_circ` wins 2/5 seeds). The result is about where quadratic networks stop working, not about an advantage of periodic activations.
+* **LayerNorm softens the ceiling but does not remove its effect.** `quad_ln` beats `cos_rand` at $M = 2$ and 4 and loses on every seed at $M = 5$ and 6, so it switches at the same place.
+* **No model learns the targets well above the ceiling.** `cos_rand` and `gelu_circ` fit the training data at $M = 5$ far better than the test data, so 2,000 examples may be too few.
+
+**Limits:** one synthetic task, one depth, one model size, one training-set size and 5 seeds. The failure of `quad_plain` above order 4 is guaranteed by algebra, and the pilot had already suggested both primary outcomes, so this is a confirmation rather than a surprise. With only $L = 2$ tested, the switch is shown at order 4, not as a general $`2^L`$ rule.
+
+**Open item from step 1:** the two papers were only searched by keyword, which found no quadratic-against-cosine comparison. They still need a full read before claiming novelty.

@@ -1,0 +1,6 @@
+kind,order,depth,n_train,width,params,seed,lr,wd,init,train_err,test_err
+quad_plain,5,2,2000,140,21141,0,0.1,10,4,1,1.00012
+quad_plain,5,2,2000,140,21141,1,0.1,10,4,1,1.00071
+quad_plain,5,2,2000,140,21141,2,0.1,10,4,1,1.00092
+quad_plain,5,2,2000,140,21141,3,0.1,10,4,1,1.00023
+quad_plain,5,2,2000,140,21141,4,0.1,10,4,1,1.00033

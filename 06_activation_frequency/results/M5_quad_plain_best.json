@@ -1,0 +1,8 @@
+{
+ "lr": 0.1,
+ "wd": 10.0,
+ "init": 4.0,
+ "tune_err": 1.0000824332237244,
+ "settings": 74,
+ "interior": true
+}
