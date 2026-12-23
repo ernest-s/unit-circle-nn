@@ -28,7 +28,7 @@ In [`01_grokking/`](../01_grokking/NOTES.md), $S^1$ layers beat ReLU on modular 
 ## 2. Fairness Rules
 
 1. **Equal circular I/O:** Every primary model receives $`[\cos\boldsymbol{\theta}, \sin\boldsymbol{\theta}] \in \mathbb{R}^{2d_{\text{in}}}`$, uses the same normalized 2D readout, and trains with the same circular loss. `relu_raw` is only a reference for seam failure at $\pm\pi$.
-2. **Matched parameter counts:** Within 1% at each depth. Paired units have two outputs each, so also report the number of units and hidden features.
+2. **Matched parameter counts:** Within 1% at each depth, counting every trainable parameter: weights, biases, LayerNorm scales and offsets ($2H$ per layer), residual gates and skip matrices. Paired units have two outputs each, so also report the number of units and hidden features.
 3. **Separate seeds:** Tune `lr`, `wd` and `init_scale` per model on seeds `100, 101`; evaluate on seeds `0..4`. If the best setting is at the edge of the grid, extend the grid before evaluating.
 4. **Skip connections on both sides:** The $S^1$ residual model is compared with a Euclidean model that also has skip connections (`gelu_res`).
 5. **Trivial references:** Report simple non-learned predictions for each task, so small errors are not mistaken for learning.
@@ -89,7 +89,7 @@ The $S^1$ models use this readout too. Ending with $(\cos\Phi, \sin\Phi)$ from a
 | **`s1_res`** (primary) | $\theta \leftarrow \theta + g \Phi(\theta)$ | Winding-preserving residual | Gate |
 | `relu_circ`, `relu_raw` | `Linear -> ReLU` | Standard and seam-failure references | Later |
 
-**`gelu_res`:** hidden layers after the first compute $h + g \mathrm{GELU}(Wh + b)$, and the readout becomes $`\mathbf{u}_m + s_m(\cos\theta_m, \sin\theta_m)`$ with learnable $`s_m`$.
+**`gelu_res`:** hidden layers after the first compute $h + g \mathrm{GELU}(Wh + b)$, and the readout becomes $`\mathbf{u} + S[\cos\boldsymbol{\theta}, \sin\boldsymbol{\theta}]`$, where $`\mathbf{u}`$ stacks all the $`\mathbf{u}_m`$ and $S$ is a full learnable matrix, initialized like the readout weights. A full matrix lets every output use every input angle, which matters on Task 1.
 
 **`s1_res`:** each of the $H$ hidden phases starts as a copy of one input angle, assigned evenly across units, and each layer applies:
 
@@ -97,7 +97,9 @@ The $S^1$ models use this readout too. Ending with $(\cos\Phi, \sin\Phi)$ from a
 \theta^{(\ell+1)} = \theta^{(\ell)} + g^{(\ell)}\,\Phi^{(\ell)}, \qquad \Phi^{(\ell)} = W^{(\ell)}\left[\cos\theta^{(\ell)}, \sin\theta^{(\ell)}\right] + b^{(\ell)}
 ```
 
-The hidden features passed to the readout are $`[\cos\theta^{(L)}, \sin\theta^{(L)}]`$. This is continuous for every value of $g$, and each unit keeps the winding of the input it started from. The earlier version, with a wrapped difference $\mathrm{atan2}(\sin(\Phi - \theta), \cos(\Phi - \theta))$, is dropped: it jumps where $\Phi$ and $\theta$ are opposite, and at $g = 0.5$ this caused output jumps of about 180° in all 64 units tested.
+The hidden features passed to the readout are $`[\cos\theta^{(L)}, \sin\theta^{(L)}]`$. This is continuous for every value of $g$, and each unit keeps the winding of the input it started from. **Gates:** both residual models use one learnable scalar gate per residual layer, with no sigmoid, initialized to $1/\sqrt{L}$.
+
+The earlier version of `s1_res`, with a wrapped difference $\mathrm{atan2}(\sin(\Phi - \theta), \cos(\Phi - \theta))$, is dropped: it jumps where $\Phi$ and $\theta$ are opposite, and at $g = 0.5$ this caused output jumps of about 180° in all 64 units tested.
 
 ---
 
@@ -119,14 +121,40 @@ The hidden features passed to the readout are $`[\cos\theta^{(L)}, \sin\theta^{(
 * **H4 (Depth):** From $L = 2$ to $L = 8$, the error of `s1_trig` rises by at least 15% while that of `s1_res` does not.
 * **Task 3 is exploratory** and has no pass/fail prediction.
 
+**Where the advantage should be clearest:** on Task 2, each output winds with exactly one input, which matches how `s1_res` units start. On Task 1, $`\psi_m`$ winds with all of $`\theta_1, \dots, \theta_m`$, so for $m \ge 2$ no single unit has the right winding and the readout must combine several. A smaller gain is therefore expected on Task 1, except for $`\psi_1`$. The H1 threshold is still the same on both tasks.
+
 ---
 
 ## 6. Execution Plan
 
-1. **Build `toroidal_lib.py`:** task generators, matched model factory, loss and metrics. Test that targets have the stated winding, that `s1_res` has no output jumps, and that parameter counts match.
-2. **Gate ($L = 2$, $`N_{\text{train}} = 1000`$, Tasks 1 and 2):** Tune and evaluate the six gate models. **Continue only if H1 holds on both tasks.** Otherwise, diagnose, write up the result and stop. Report H2 either way.
-3. **If the gate passes:** data-size curves, held-out wedge and rollout tests (H3), with the ReLU references added.
+1. **Build `toroidal_lib.py`:** task generators, matched model factory, loss and metrics. Test that targets have the stated winding, that `s1_res` has no output jumps, that both residual models start with the same gate values, and that parameter counts match.
+2. **Gate ($L = 2$, $`N_{\text{train}} = 1000`$, Tasks 1 and 2):** Tune and evaluate the six gate models. Apply the gate decision rule below. Report H2 either way.
+3. **If the decision rule says continue:** data-size curves, held-out wedge and rollout tests (H3), with the ReLU references added.
 4. **Then:** depth study at $`L \in \lbrace 2, 4, 8 \rbrace`$ (H4) and Task 3.
+
+### Training Settings (fixed before any evaluation run)
+
+* Full-batch AdamW for 3,000 steps with cosine learning-rate decay. Weight decay applies to weight matrices only. The reported error is at the final step, on 4,096 fresh test points per seed.
+* `init_scale` multiplies hidden weights and biases, except the random phases of `cos_rand`.
+* **Tuning:** a 3×3×3 grid over `lr`, `wd` and `init_scale`, then all untested neighbours of the current best, repeated until the best setting is surrounded by tested ones. The rule is the same for every model and scores mean test error on seeds `100, 101`.
+* **Longer-training check:** the tuned models are also trained for 9,000 steps. This does not change the gate decision, but shows whether the ranking depends on training length.
+
+### Gate Decision Rule (fixed before any results)
+
+"Pass" means `s1_res` meets the H1 threshold on that task.
+
+| Task 1 | Task 2 | Decision |
+| :---: | :---: | :--- |
+| Pass | Pass | H1 is supported. Continue to step 3. |
+| Fail | Pass | Partial result: H1 as stated is not supported. Run the one follow-up below. |
+| Pass | Fail | Stop and write up. The gain is not where winding predicts it. |
+| Fail | Fail | Stop and write up as a negative result. |
+
+**The follow-up (Task 1 only, run once):** it tests whether `s1_res` failed because no unit started with the right winding.
+* Use the 15 sums of input angles over every non-empty subset of $`\lbrace \theta_1, \dots, \theta_4 \rbrace`$. Using all subsets avoids singling out the cumulative sums $`\alpha_k`$ that define the task.
+* Each `s1_res` unit starts from one of these sums, assigned evenly. Every other gate model receives the $\cos$ and $\sin$ of all 15 sums as inputs, so no model has extra information.
+* Match parameters again, retune every model on seeds `100, 101`, and evaluate on fresh seeds `5..9` with the same H1 threshold.
+* **If it passes,** continue to step 3 using this version on Task 1, and report it as a follow-up result, not as support for the original H1. **If it fails,** stop and write up the gain as specific to Task 2.
 
 Results go in this file under `## 8. Results`, whichever way they turn out.
 
@@ -134,4 +162,4 @@ Results go in this file under `## 8. Results`, whichever way they turn out.
 
 ## 7. Related Work to Check First
 
-* Rezende et al. (2020), *Normalizing Flows on Tori and Spheres*: smooth maps on circles and tori, including how to keep them invertible. Read this before claiming that winding-preserving layers are new.
+* Rezende et al. (2020), [*Normalizing Flows on Tori and Spheres*](https://arxiv.org/abs/2002.02428): smooth maps on circles and tori, including how to keep them invertible. Read this before claiming that winding-preserving layers are new.
