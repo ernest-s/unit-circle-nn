@@ -1,7 +1,7 @@
 # Gap 04 Research Plan: Toroidal Neural Networks and Winding ($`\mathbb{T}^{d_{\text{in}}} \to \mathbb{T}^{d_{\text{out}}}`$)
 
 **Project Type:** Independent Classical ML Side Project  
-**Status:** Active (Planning, revised after review)  
+**Status:** Concluded (negative): gate failed on both tasks, see [Results](#8-results)  
 **Date:** December 2026
 
 ---
@@ -163,3 +163,31 @@ Results go in this file under `## 8. Results`, whichever way they turn out.
 ## 7. Related Work to Check First
 
 * Rezende et al. (2020), [*Normalizing Flows on Tori and Spheres*](https://arxiv.org/abs/2002.02428): smooth maps on circles and tori, including how to keep them invertible. Read this before claiming that winding-preserving layers are new.
+
+---
+
+## 8. Results
+
+**H1 fails on both tasks, so the decision rule says to stop and write up a negative result.** Full details are in [`gate_experiments.ipynb`](gate_experiments.ipynb), with raw data in [`results/`](results/).
+
+Median over 5 seeds of the mean test error in degrees, with 1,000 training examples:
+
+| Model | Task 1 (arm) | Task 2 (oscillators) | Task 1, 9,000 steps | Task 2, 9,000 steps |
+| :--- | :---: | :---: | :---: | :---: |
+| Trivial reference | 15.0 | 39.3 | | |
+| `gelu_circ` | 0.47 | 6.88 | 0.17 | 6.63 |
+| `gelu_res` | 0.58 | 8.47 | 0.22 | 8.51 |
+| `quad_circ` | **0.13** | 7.39 | **0.08** | 6.41 |
+| `cos_rand` | 2.49 | **4.53** | 0.76 | **4.51** |
+| `s1_trig` | 2.50 | 5.13 | 1.62 | 57.67 |
+| **`s1_res`** (primary) | 0.42 | 5.44 | 0.25 | 5.50 |
+
+* **H1 (winding-preserving residual): not supported.** On Task 1, `s1_res` loses to `quad_circ` on every seed and is not clearly better than `gelu_circ` (10% lower error, 3/5 wins). On Task 2, it beats `gelu_circ`, `gelu_res` and `quad_circ` by 21-36% on every seed, but loses to `cos_rand` on every seed.
+* **H2 (tied pairs): not supported,** as expected. `s1_trig` ties with `cos_rand` on Task 1 and is 13% worse on Task 2.
+* **H3, H4 and Task 3: not tested,** because the gate failed.
+* **Winding does not explain performance here.** On Task 2, where every output winds with exactly one input, `s1_trig` did slightly better than `s1_res` despite having no winding in its hidden phases. The shared 2D readout already lets every model produce outputs that wind.
+* **Longer training** does not change the verdict. `s1_trig` overfits badly on Task 2: about 0.1° training error, but 58° median test error.
+
+**Lesson across Gaps 01 and 04:** in both studies a plain `cos` or quadratic network, tuned and matched for size, was at least as good as the $S^1$ models. A possible reason, not tested, is that the best activation is the one that matches the form of the target: products of angles' cosines and sines for the arm, sines of angle differences for the oscillators.
+
+**Limits:** two synthetic tasks, two hidden layers, one model size, one training-set size and 5 seeds. Settings were tuned for 3,000 steps.

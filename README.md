@@ -39,7 +39,7 @@ Rather than treating $S^1$ neurons as a generic drop-in replacement for every ta
 | **01** | [`01_grokking/`](01_grokking/) | **Eliminating Grokking in Modular & Group Arithmetic** | Tested whether native $S^1$ layers eliminate grokking on $(a+b)\bmod p$, $(a\cdot b)\bmod p$, and $S_5$ using random discrete embeddings. **Verdict:** grokking is shortened, not eliminated. `S1-Trig` beats even tuned ReLU on addition (about 2x sooner), but tuned `quadratic` and `cos` do better, and both $S^1$ models solved 0/3 seeds on $S_5$ within 6,000 steps ([details](01_grokking/NOTES.md#5-results-december-2026)). | **Concluded (negative)** |
 | **02** | `02_phase_collapse/` *(planned)* | **Deep $S^1$ Trainability, Initialization & Fast Kuramoto Alternatives** | Can variance/frequency-preserving init + **Toroidal Normalization** (controlling Kuramoto order parameter $R$) train 20+ layer feedforward $S^1$ networks without phase collapse or frequency explosion—capturing benefits of iterative Kuramoto networks (AKOrN / KoPE) without ODE overhead? | Planned |
 | **03** | `03_periodic_extrapolation/` *(planned)* | **Out-of-Domain Periodic & Coupled-Oscillator Extrapolation** | Do frequency-controlled $S^1$ stacks extrapolate multi-frequency waves and coupled non-linear oscillators beyond the training horizon better than ReLU, Fourier Features, and SIREN? | Planned |
-| **04** | [`04_toroidal_domains/`](04_toroidal_domains/) | **End-to-End Toroidal Networks ($`\mathbb{T}^{d_0} \to \mathbb{T}^{d_L}`$)** | When inputs and outputs are angles (robot-arm kinematics, coupled phase-oscillator flows), do tied `cos`/`sin` pairs or a **winding-preserving residual** outperform parameter-matched Euclidean, residual and `cos` baselines with the same circular inputs, outputs and loss ([plan](04_toroidal_domains/NOTES.md))? | **Active (planning)** |
+| **04** | [`04_toroidal_domains/`](04_toroidal_domains/) | **End-to-End Toroidal Networks ($`\mathbb{T}^{d_0} \to \mathbb{T}^{d_L}`$)** | When inputs and outputs are angles (robot-arm kinematics, coupled phase-oscillator flows), do tied `cos`/`sin` pairs or a winding-preserving residual outperform parameter-matched baselines? **Verdict:** no. The residual beat GELU networks on the oscillators, but lost to a quadratic network on the arm and to a plain `cos` network on the oscillators ([details](04_toroidal_domains/NOTES.md#8-results)). | **Concluded (negative)** |
 | **05** | `05_phase_quantization/` *(planned)* | **Outlier-Free Extreme Phase Quantization (2–4 Bit)** | Because $S^1$ activations live uniformly on $[-\pi, \pi)$ with zero activation outliers by construction, do uniformly quantized discrete-phase networks (4/8/16 roots of unity via STE backprop) retain accuracy far better than low-bit quantized ReLU MLPs? | Planned |
 
 ---
@@ -59,7 +59,12 @@ unit-circle-nn/
 │   ├── results/                    # Saved CSVs and figures
 │   └── s1_grokking_exp.py          # Original minimal ReLU vs. S1 script
 └── 04_toroidal_domains/
-    └── NOTES.md                    # Gap 4 plan: toroidal networks and winding
+    ├── NOTES.md                    # Gap 4 plan, decision rule, and negative results
+    ├── gate_experiments.ipynb      # Gate study: six models on two angle-to-angle tasks
+    ├── toroidal_lib.py             # Tasks, models, batched training and tuning
+    ├── run_gate.py                 # Runs the gate and saves results
+    ├── test_toroidal_lib.py        # Checks on tasks, models and training
+    └── results/                    # Saved CSVs and figures
 ```
 
 ---
