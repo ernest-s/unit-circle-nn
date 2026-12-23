@@ -22,10 +22,10 @@ This repository investigates **native unit-circle ($S^1$) neural building blocks
 \Phi_j(\boldsymbol{\theta}) = b_j + \sum_{k=1}^{n} W_{jk}\theta_k, \qquad \mathbf{v}_j = \begin{pmatrix}\cos\Phi_j \\ \sin\Phi_j\end{pmatrix} \in S^1
 ```
 
-**Geodesic Circular Residual (non-singular $S^1$ skip connection):**
+**Winding-Preserving Residual (continuous $S^1$ skip connection):**
 
 ```math
-\theta_j^{(\ell+1)} = \mathrm{wrap}\!\left(\theta_j^{(\ell)} + g_j\,\mathrm{atan2}\!\big(\sin(\Phi_j^{(\ell)} - \theta_j^{(\ell)}),\, \cos(\Phi_j^{(\ell)} - \theta_j^{(\ell)})\big)\right)
+\theta_j^{(\ell+1)} = \theta_j^{(\ell)} + g_j\,\Phi_j(\boldsymbol{\theta}^{(\ell)}), \qquad \Phi_j \text{ from the smooth trigonometric layer}
 ```
 
 Rather than treating $S^1$ neurons as a generic drop-in replacement for every task, this project tests them systematically on **classical ML gaps where circular and phase geometry are genuinely native**, always using fair, parameter-matched baselines and zero input-encoding leakage.
@@ -36,10 +36,10 @@ Rather than treating $S^1$ neurons as a generic drop-in replacement for every ta
 
 | # | Folder | Research Question | Core Hypothesis & Baselines | Status |
 | :---: | :--- | :--- | :--- | :---: |
-| **01** | [`01_grokking/`](01_grokking/) | **Eliminating Grokking in Modular & Group Arithmetic** | Tested whether native $S^1$ layers eliminate grokking on $(a+b)\bmod p$, $(a\cdot b)\bmod p$, and $S_5$ using random discrete embeddings. **Verdict (falsified):** faster than untuned ReLU, but beaten after tuning by `quadratic` and `cos`-only (even activations yield direct bilinear cross-terms without paying the parameter tax of `sin`) and failed 0/3 on non-abelian $S_5$ ([details](01_grokking/NOTES.md#5-results-december-2026)). | **Concluded (negative)** |
+| **01** | [`01_grokking/`](01_grokking/) | **Eliminating Grokking in Modular & Group Arithmetic** | Tested whether native $S^1$ layers eliminate grokking on $(a+b)\bmod p$, $(a\cdot b)\bmod p$, and $S_5$ using random discrete embeddings. **Verdict:** grokking is shortened, not eliminated. `S1-Trig` beats even tuned ReLU on addition (about 2x sooner), but tuned `quadratic` and `cos` do better, and both $S^1$ models solved 0/3 seeds on $S_5$ within 6,000 steps ([details](01_grokking/NOTES.md#5-results-december-2026)). | **Concluded (negative)** |
 | **02** | `02_phase_collapse/` *(planned)* | **Deep $S^1$ Trainability, Initialization & Fast Kuramoto Alternatives** | Can variance/frequency-preserving init + **Toroidal Normalization** (controlling Kuramoto order parameter $R$) train 20+ layer feedforward $S^1$ networks without phase collapse or frequency explosion—capturing benefits of iterative Kuramoto networks (AKOrN / KoPE) without ODE overhead? | Planned |
 | **03** | `03_periodic_extrapolation/` *(planned)* | **Out-of-Domain Periodic & Coupled-Oscillator Extrapolation** | Do frequency-controlled $S^1$ stacks extrapolate multi-frequency waves and coupled non-linear oscillators beyond the training horizon better than ReLU, Fourier Features, and SIREN? | Planned |
-| **04** | [`04_toroidal_domains/`](04_toroidal_domains/) | **End-to-End Toroidal Networks ($`\mathbb{T}^{d_0} \to \mathbb{T}^{d_L}`$)** | On strictly circular input-to-output tasks (robotic link kinematics, coupled phase-oscillator flows, and 3D rotation composition), where both $\cos$ and $\sin$ are indispensable, do end-to-end $S^1$ hidden layers outperform parameter-matched circular-I/O Euclidean and single-trig baselines ([plan](04_toroidal_domains/NOTES.md))? | **Active (planning)** |
+| **04** | [`04_toroidal_domains/`](04_toroidal_domains/) | **End-to-End Toroidal Networks ($`\mathbb{T}^{d_0} \to \mathbb{T}^{d_L}`$)** | When inputs and outputs are angles (robot-arm kinematics, coupled phase-oscillator flows), do tied `cos`/`sin` pairs or a **winding-preserving residual** outperform parameter-matched Euclidean, residual and `cos` baselines with the same circular inputs, outputs and loss ([plan](04_toroidal_domains/NOTES.md))? | **Active (planning)** |
 | **05** | `05_phase_quantization/` *(planned)* | **Outlier-Free Extreme Phase Quantization (2–4 Bit)** | Because $S^1$ activations live uniformly on $[-\pi, \pi)$ with zero activation outliers by construction, do uniformly quantized discrete-phase networks (4/8/16 roots of unity via STE backprop) retain accuracy far better than low-bit quantized ReLU MLPs? | Planned |
 
 ---
@@ -59,7 +59,7 @@ unit-circle-nn/
 │   ├── results/                    # Saved CSVs and figures
 │   └── s1_grokking_exp.py          # Original minimal ReLU vs. S1 script
 └── 04_toroidal_domains/
-    └── NOTES.md                    # Gap 4 plan: end-to-end toroidal networks on T^d -> T^m
+    └── NOTES.md                    # Gap 4 plan: toroidal networks and winding
 ```
 
 ---
