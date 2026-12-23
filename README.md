@@ -1,1 +1,63 @@
-# unit-circle-nn
+# Unit-Circle ($S^1$) & Toroidal Neural Networks (`unit-circle-nn`)
+
+> **Exploring singularity-free, non-linear unit-circle ($S^1$) and toroidal ($\mathbb{T}^d$) neural architectures: grokking, deep phase stability, periodic extrapolation, circular domains, and outlier-free phase quantization.**
+
+---
+
+## 1. Overarching Research Vision
+
+Modern deep learning relies almost exclusively on unbounded Euclidean activations (`ReLU`, `GELU`, `SiLU`) operating in $\mathbb{R}^d$. While broadly effective, Euclidean activations struggle whenever problems involve **periodicity, modular/cyclic structure, phase interference, circular topology, or extreme low-bit quantization** (due to activation outliers).
+
+This repository investigates **native unit-circle ($S^1$) neural building blocks**, where every neuron maps radian input angles $\boldsymbol{\theta} \in \mathbb{T}^{d_{\text{in}}}$ to a strictly bounded output vector $\mathbf{v} = (\cos\Phi, \sin\Phi) \in S^1$, so that every hidden layer lives natively on a torus $\mathbb{T}^d = (S^1)^d$:
+
+* **Smooth Trigonometric $S^1$ Layer *(strictly $2\pi$-periodic, $C^\infty$, singularity-free)*:**
+  $$\Phi_j(\boldsymbol{\theta}) = b_j + \sum_{k=1}^{n} w_{jk}\sin(\theta_k + \phi_{jk}) \equiv b_j + \sum_{k=1}^{n}\left(A_{jk}\cos\theta_k + B_{jk}\sin\theta_k\right), \qquad \mathbf{v}_j = \begin{pmatrix}\cos\Phi_j \\ \sin\Phi_j\end{pmatrix} \in S^1$$
+* **Additive-Phase $S^1$ Layer *(direct Fourier rotation inductive bias)*:**
+  $$\Phi_j(\boldsymbol{\theta}) = b_j + \sum_{k=1}^{n} W_{jk}\theta_k, \qquad \mathbf{v}_j = \begin{pmatrix}\cos\Phi_j \\ \sin\Phi_j\end{pmatrix} \in S^1$$
+* **Geodesic Circular Residual *(non-singular $S^1$ skip connection)*:**
+  $$\theta_j^{(\ell+1)} = \operatorname{wrap}\!\left(\theta_j^{(\ell)} + g_j\,\operatorname{atan2}\!\big(\sin(\Phi_j^{(\ell)} - \theta_j^{(\ell)}),\, \cos(\Phi_j^{(\ell)} - \theta_j^{(\ell)})\big)\right)$$
+
+Rather than treating $S^1$ neurons as a generic drop-in replacement for every task, this project tests them systematically on **classical ML gaps where circular and phase geometry are genuinely native**, always using fair, parameter-matched baselines and zero input-encoding leakage.
+
+---
+
+## 2. Research Roadmap (Five Open Gaps)
+
+| # | Folder | Research Question | Core Hypothesis & Baselines | Status |
+| :---: | :--- | :--- | :--- | :---: |
+| **01** | [`01_grokking/`](01_grokking/) | **Eliminating Grokking in Modular & Group Arithmetic** | Since grokked ReLU/Transformer models solve $(a+b)\bmod p$ by inventing unit-circle Fourier embeddings, do native $S^1$ layers generalize dramatically faster and at lower training fractions (using random discrete token embeddings, no hardcoded circular encodings)? | **Active** |
+| **02** | `02_phase_collapse/` *(planned)* | **Deep $S^1$ Trainability, Initialization & Fast Kuramoto Alternatives** | Can variance/frequency-preserving init + **Toroidal Normalization** (controlling Kuramoto order parameter $R$) train 20+ layer feedforward $S^1$ networks without phase collapse or frequency explosion—capturing benefits of iterative Kuramoto networks (AKOrN / KoPE) without ODE overhead? | Planned |
+| **03** | `03_periodic_extrapolation/` *(planned)* | **Out-of-Domain Periodic & Coupled-Oscillator Extrapolation** | Do frequency-controlled $S^1$ stacks extrapolate multi-frequency waves and coupled non-linear oscillators beyond the training horizon better than ReLU, Fourier Features, and SIREN? | Planned |
+| **04** | `04_toroidal_domains/` *(planned)* | **End-to-End Toroidal Networks ($\mathbb{T}^{d_0} \to \mathbb{T}^{d_L}$)** | On strictly circular input-to-output tasks (robot-arm inverse kinematics, torsion angles, directional fields), do end-to-end $S^1$ hidden layers outperform $(\cos,\sin)$-encoded ReLU MLPs trained with circular loss $1 - \cos(\hat{\theta} - \theta)$? | Planned |
+| **05** | `05_phase_quantization/` *(planned)* | **Outlier-Free Extreme Phase Quantization (2–4 Bit)** | Because $S^1$ activations live uniformly on $[-\pi, \pi)$ with zero activation outliers by construction, do uniformly quantized discrete-phase networks (4/8/16 roots of unity via STE backprop) retain accuracy far better than low-bit quantized ReLU MLPs? | Planned |
+
+---
+
+## 3. Repository Structure
+
+```text
+unit-circle-nn/
+├── README.md                  # Overarching vision, math, and 5-gap roadmap (this file)
+├── .gitignore                 # Standard Python / PyTorch ignores
+└── 01_grokking/
+    ├── NOTES.md               # Gap 1 research note, hypotheses, and experiment plan
+    └── s1_grokking_exp.py     # Parameter-matched ReLU vs. S1-Trig vs. S1-Phase PyTorch benchmark
+```
+
+---
+
+## 4. Quickstart
+
+Requires Python 3.10+ and PyTorch (automatically uses `cuda`, Apple Silicon `mps`, or `cpu`):
+
+```bash
+python 01_grokking/s1_grokking_exp.py
+```
+
+---
+
+## 5. Key Background Literature
+
+* **Phasor & Multi-Valued Neurons:** Noest (1988); Aizenberg (*Complex-Valued Neural Networks with Multi-Valued Neurons*, Springer, 2011); Frady & Sommer (*PNAS*, 2019).
+* **Periodic & Oscillatory Deep Learning:** Sitzmann et al. (SIREN, *NeurIPS*, 2020); Miyato et al. (AKOrN, *ICLR*, 2025 Oral); Xiao et al. (KoPE, *ICML*, 2026).
+* **Grokking & Circular Representations:** Power et al. (2022); Nanda et al. (*ICLR*, 2023); Gromov (2023).
