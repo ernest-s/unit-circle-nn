@@ -10,12 +10,23 @@ Modern deep learning relies almost exclusively on unbounded Euclidean activation
 
 This repository investigates **native unit-circle ($S^1$) neural building blocks**, where every neuron maps radian input angles $\boldsymbol{\theta} \in \mathbb{T}^{d_{\text{in}}}$ to a strictly bounded output vector $\mathbf{v} = (\cos\Phi, \sin\Phi) \in S^1$, so that every hidden layer lives natively on a torus $\mathbb{T}^d = (S^1)^d$:
 
-* **Smooth Trigonometric $S^1$ Layer *(strictly $2\pi$-periodic, $C^\infty$, singularity-free)*:**
-  $$\Phi_j(\boldsymbol{\theta}) = b_j + \sum_{k=1}^{n} w_{jk}\sin(\theta_k + \phi_{jk}) \equiv b_j + \sum_{k=1}^{n}\left(A_{jk}\cos\theta_k + B_{jk}\sin\theta_k\right), \qquad \mathbf{v}_j = \begin{pmatrix}\cos\Phi_j \\ \sin\Phi_j\end{pmatrix} \in S^1$$
-* **Additive-Phase $S^1$ Layer *(direct Fourier rotation inductive bias)*:**
-  $$\Phi_j(\boldsymbol{\theta}) = b_j + \sum_{k=1}^{n} W_{jk}\theta_k, \qquad \mathbf{v}_j = \begin{pmatrix}\cos\Phi_j \\ \sin\Phi_j\end{pmatrix} \in S^1$$
-* **Geodesic Circular Residual *(non-singular $S^1$ skip connection)*:**
-  $$\theta_j^{(\ell+1)} = \operatorname{wrap}\!\left(\theta_j^{(\ell)} + g_j\,\operatorname{atan2}\!\big(\sin(\Phi_j^{(\ell)} - \theta_j^{(\ell)}),\, \cos(\Phi_j^{(\ell)} - \theta_j^{(\ell)})\big)\right)$$
+* **Smooth Trigonometric $S^1$ Layer (strictly $2\pi$-periodic, $C^\infty$, singularity-free):**
+
+  ```math
+  \Phi_j(\boldsymbol{\theta}) = b_j + \sum_{k=1}^{n} w_{jk}\sin(\theta_k + \phi_{jk}) \equiv b_j + \sum_{k=1}^{n}\left(A_{jk}\cos\theta_k + B_{jk}\sin\theta_k\right), \qquad \mathbf{v}_j = \begin{pmatrix}\cos\Phi_j \\ \sin\Phi_j\end{pmatrix} \in S^1
+  ```
+
+* **Additive-Phase $S^1$ Layer (direct Fourier rotation inductive bias):**
+
+  ```math
+  \Phi_j(\boldsymbol{\theta}) = b_j + \sum_{k=1}^{n} W_{jk}\theta_k, \qquad \mathbf{v}_j = \begin{pmatrix}\cos\Phi_j \\ \sin\Phi_j\end{pmatrix} \in S^1
+  ```
+
+* **Geodesic Circular Residual (non-singular $S^1$ skip connection):**
+
+  ```math
+  \theta_j^{(\ell+1)} = \mathrm{wrap}\!\left(\theta_j^{(\ell)} + g_j\,\mathrm{atan2}\!\big(\sin(\Phi_j^{(\ell)} - \theta_j^{(\ell)}),\, \cos(\Phi_j^{(\ell)} - \theta_j^{(\ell)})\big)\right)
+  ```
 
 Rather than treating $S^1$ neurons as a generic drop-in replacement for every task, this project tests them systematically on **classical ML gaps where circular and phase geometry are genuinely native**, always using fair, parameter-matched baselines and zero input-encoding leakage.
 
