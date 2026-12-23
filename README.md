@@ -41,7 +41,7 @@ Rather than treating $S^1$ neurons as a generic drop-in replacement for every ta
 | **03** | `03_periodic_extrapolation/` *(planned)* | **Out-of-Domain Periodic & Coupled-Oscillator Extrapolation** | Do frequency-controlled $S^1$ stacks extrapolate multi-frequency waves and coupled non-linear oscillators beyond the training horizon better than ReLU, Fourier Features, and SIREN? | Planned |
 | **04** | [`04_toroidal_domains/`](04_toroidal_domains/) | **End-to-End Toroidal Networks ($`\mathbb{T}^{d_0} \to \mathbb{T}^{d_L}`$)** | When inputs and outputs are angles (robot-arm kinematics, coupled phase-oscillator flows), do tied `cos`/`sin` pairs or a winding-preserving residual outperform parameter-matched baselines? **Verdict:** no. The residual beat GELU networks on the oscillators, but lost to a quadratic network on the arm and to a plain `cos` network on the oscillators ([details](04_toroidal_domains/NOTES.md#8-results)). | **Concluded (negative)** |
 | **05** | `05_phase_quantization/` *(planned)* | **Outlier-Free Extreme Phase Quantization (2–4 Bit)** | Because $S^1$ activations live uniformly on $[-\pi, \pi)$ with zero activation outliers by construction, do uniformly quantized discrete-phase networks (4/8/16 roots of unity via STE backprop) retain accuracy far better than low-bit quantized ReLU MLPs? | Planned |
-| **06** | [`06_activation_frequency/`](06_activation_frequency/) | **Activation Spectral Bias & the $`2^L`$ Harmonic Crossover** | Emerged from Gaps 01 & 04: on circular inputs $`[\cos\boldsymbol{\theta}, \sin\boldsymbol{\theta}]`$, does target harmonic order $M$ relative to the polynomial ceiling $`2^L`$ predict the exact crossover between `quadratic` and `cos_rand` (against `GELU`, `ReLU`, and `Hat`)? **Gate result:** yes, at $L = 2$ on synthetic targets. A plain quadratic network beats `cos` at order 4 and loses at order 5. `GELU` also beats `cos` at both orders, so this is not evidence for periodic activations ([details](06_activation_frequency/NOTES.md#8-results)). | **Active (gate passed)** |
+| **06** | [`06_activation_frequency/`](06_activation_frequency/) | **Activation Spectral Bias & the $`2^L`$ Harmonic Crossover** | Emerged from Gaps 01 & 04: on circular inputs $`[\cos\boldsymbol{\theta}, \sin\boldsymbol{\theta}]`$, does target harmonic order $M$ relative to the polynomial ceiling $`2^L`$ predict the exact crossover between `quadratic` and `cos_rand` (against `GELU`, `ReLU`, and `Hat`)? **Verdict:** only partly. On synthetic targets at $L = 2$, a plain quadratic network beats `cos` at order 4 and loses at order 5, as predicted. On the Gap 04 oscillator flow, `cos` is ahead at every flow time, even where almost all the energy is below the ceiling ([details](06_activation_frequency/NOTES.md#8-results)). | **Mixed (gate passed, flow test failed)** |
 
 ---
 
@@ -69,9 +69,12 @@ unit-circle-nn/
 └── 06_activation_frequency/
     ├── NOTES.md                    # Gap 6 plan, decision rule, and gate results
     ├── gate_experiments.ipynb      # Gate study: four models across target orders 2 to 6
+    ├── flow_experiments.ipynb      # Follow-up: oscillator flow-time sweep, ReLU and Hat
     ├── freq_lib.py                 # Targets, models, batched training and tuning
-    ├── run_gate.py                 # Runs the gate and saves results
+    ├── flow_lib.py                 # Flow-time sweep, built on the Gap 4 engine
+    ├── run_gate.py, run_flow.py    # Run the experiments and save results
     ├── test_freq_lib.py            # Checks on targets, the quadratic ceiling and training
+    ├── test_flow_lib.py            # Checks on the flow sweep, including reproducing Gap 4
     └── results/                    # Saved CSVs and figures
 ```
 

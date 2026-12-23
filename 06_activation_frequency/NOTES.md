@@ -1,7 +1,7 @@
 # Gap 06 Research Plan: Activation Spectral Bias and the $`2^L`$ Harmonic Crossover (Quadratic vs. Cosine on Circular Inputs)
 
 **Project Type:** Independent Classical ML Side Project  
-**Status:** Active: gate passed, step 4 not started, see [Results](#8-results)  
+**Status:** Gate passed, but the ceiling did not predict the winner on the oscillator flow (H4 failed), see [Results](#8-results)  
 **Date:** December 2026
 
 ---
@@ -78,13 +78,17 @@ Longer runs do push energy to higher orders. This was measured on the targets al
 
 | $T$ | Median movement | Energy above order 2 | Energy above order 4 |
 | :---: | :---: | :---: | :---: |
-| 0.10 | 4° | 0.1% | 0.00% |
-| 0.25 | 9° | 0.7% | 0.02% |
-| 0.50 | 19° | 2.6% | 0.2% |
-| 1.00 | 37° | 7.2% | 1.5% |
-| 2.00 | 66° | 14.2% | 4.7% |
+| 0.10 | 4° | 0.26% | 0.002% |
+| 0.25 | 9° | 1.5% | 0.06% |
+| 0.50 | 19° | 5.3% | 0.7% |
+| 1.00 | 37° | 14.1% | 4.3% |
+| 2.00 | 66° | 27.0% | 13.0% |
 
-(Average Fourier energy of the output unit vectors along closed paths where all eight inputs turn once, each in a random direction.)
+(Share of the output unit vectors' energy left after a least-squares fit of every trigonometric term up to that order, from 16,000 samples.)
+
+**Corrected before running Experiment 2:** an earlier version of this table measured energy along paths where all angles turn by ±1. That undercounts high orders, because terms partly cancel along such paths (it gave 1.5% instead of 4.3% above order 4 at $T = 1$). The energy also sits only in odd orders. Turning all inputs by the same angle turns all outputs by that angle, which rules out even orders.
+
+**A second possible cause, noted before running (exploratory):** on $`\mathbb{T}^8`$ there are 145 trigonometric terms up to order 2 but 3,649 up to order 4, more than the 1,000 training examples. Quadratic networks could therefore lose their advantage below the ceiling because they lack data, not because of the ceiling. If `cos_rand` already wins at $T = 0.25$ or $0.5$, where little energy is above order 4, that would point this way. It would not prove it: only changing the number of training examples would separate the two causes.
 
 * **Limits of this test:** $T$ also changes how far the angles move and how hard the task is, and the normalized readout has no exact ceiling. This experiment can support the mechanism, but not prove it.
 * **Reuse:** `gelu_circ`, `quad_ln` (called `quad_circ` in Gap 04) and `cos_rand` at $T = 1$ come from Gap 04.
@@ -178,7 +182,7 @@ Median test nRMSE over 5 seeds (predicting the mean scores 1), with training err
 * **P2 (just above it): pass.** At $M = 5$, `cos_rand` beats `quad_plain` on 5/5 seeds, with 73% lower error.
 * **Implementation check: pass.** `quad_plain` scores 1.00 at $M = 5$ and $M = 6$. Its tuned settings there use very strong weight decay, because the best it can do is predict the mean.
 * **H1 and H2: supported,** each comparison on 5/5 seeds.
-* **H3 and H4: not tested yet.**
+* **H3: not tested.** H4 is covered below.
 
 **Exploratory observations (not predicted):**
 * **Cosine is not special above the ceiling.** `gelu_circ` is better than `cos_rand` at $M = 2$, 4 and 5. At $M = 6$ neither is better (`gelu_circ` wins 2/5 seeds). The result is about where quadratic networks stop working, not about an advantage of periodic activations.
@@ -187,4 +191,46 @@ Median test nRMSE over 5 seeds (predicting the mean scores 1), with training err
 
 **Limits:** one synthetic task, one depth, one model size, one training-set size and 5 seeds. The failure of `quad_plain` above order 4 is guaranteed by algebra, and the pilot had already suggested both primary outcomes, so this is a confirmation rather than a surprise. With only $L = 2$ tested, the switch is shown at order 4, not as a general $`2^L`$ rule.
 
-**Open item from step 1:** the two papers were only searched by keyword, which found no quadratic-against-cosine comparison. They still need a full read before claiming novelty.
+### Step 4: Flow-Time Sweep, ReLU and Hat (December 2026)
+
+**H4 is not supported.** `cos_rand` is better than `quad_ln` at $T = 2$, as predicted, but also at $T = 0.10$, the opposite of the prediction. Details are in [`flow_experiments.ipynb`](flow_experiments.ipynb).
+
+Median test error in degrees over 5 seeds (at $T = 1$, all models except `quad_plain` come from Gap 04):
+
+| $T$ | `quad_plain` | `quad_ln` | `cos_rand` | `gelu_circ` | No change | Order-4 fit |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 0.10 | 0.26 | 0.19 | **0.14** | 0.15 | 4.3 | 0.12 |
+| 0.25 | 0.85 | 0.87 | **0.76** | 0.78 | 10.7 | 0.71 |
+| 0.50 | 2.66 | 2.59 | **1.05** | 1.83 | 20.9 | 2.45 |
+| 1.00 | 7.45 | 7.39 | **4.53** | 6.88 | 39.1 | 6.80 |
+| 2.00 | 19.9 | 21.1 | **15.6** | 19.6 | 67.4 | 14.1 |
+
+"Order-4 fit" is a least-squares trigonometric polynomial of order 4, fitted with 22,000 examples instead of 1,000 and normalized like the networks. It shows roughly how well a model limited to order 4 can do. **It was added after seeing the results,** so the reading below is exploratory.
+
+* **Quadratic networks never win on this task.** `cos_rand` is better than both of them at every $T$ except 0.25, where its 11-12% lead is below the 15% threshold.
+* **The order-4 limit probably still matters at longer times.** At $T = 0.5$ and $1$, both quadratic networks are within 10% of the order-4 fit despite having 22 times less data, while `cos_rand` has 57% and 33% lower error than the fit. A small share of energy above order 4 (0.7% at $T = 0.5$) is already worth about 2.4° of error.
+* **This argues against lack of data as the main cause at $T = 0.5$ and $1$,** the second possible cause noted before the run. If quadratic networks were short of data, they should be much worse than a fit with 22 times more. At $T = 2$ they are over 40% worse than the fit, so data may matter there.
+* **Neither idea explains $T = 0.10$.** An order-4 fit would be more accurate than every network there, yet the quadratic networks do worst.
+
+**ReLU and Hat in Experiment 1** (median test nRMSE):
+
+| Model | $M = 2$ | $M = 4$ | $M = 5$ | $M = 6$ |
+| :--- | :---: | :---: | :---: | :---: |
+| `relu_circ` | 0.029 | 0.22 | 0.55 | 0.78 |
+| `hat_circ` | 0.028 | 0.20 | 0.54 | 0.72 |
+
+* Neither is better than the other at any order. Hat often fits the training data more closely (0.009 against 0.065 at $M = 4$), but that does not carry over to test error.
+* Both have about twice the median error of `cos_rand` and `gelu_circ`, or more, at every order. Smooth activations did better on these smooth targets.
+
+**Conclusion for the study:** the $`2^L`$ ceiling says when a plain quadratic network must fail, but being below it does not mean a quadratic network will win. It won when the target was built from a few exact low-order terms (Experiment 1), and not on the oscillator flow, even at short times when almost all the energy is below order 4.
+
+### Overlap with Hong et al. and Choraria et al. (step 1)
+
+Neither paper compares quadratic and cosine networks, or tests what happens on either side of a $`2^L`$ boundary. Both overlap with this study, though:
+
+* **The ceiling itself is known.** Choraria et al. note (Remark 1) that their two-layer polynomial network without ReLU is only a quadratic polynomial of its input, and (Appendix A) that stacking $N$ degree-2 blocks gives degree $`2^N`$. Only the measured switch between trained networks could be new here.
+* **Their result does not conflict with ours.** They find that polynomial networks learn high frequencies *faster*. Those networks multiply two ReLU branches, so they have no ceiling, and the paper measures learning speed rather than final test error. They are not the same as `quad_plain`, and the authors separate their networks from polynomial activation functions like ours.
+* **Periodic activations were already known to have a spectral bias.** Hong et al. (Experiment 10) find that a shallow `sin` network learns low frequencies first, while Hat does not. That fits our finding that `cos_rand` has no special advantage above the ceiling.
+* **Hat has mostly been tested on fitting speed,** in one to three dimensions with dense samples. Whether it generalizes from sparse samples in higher dimensions is what adding `hat_circ` to Experiment 1 tests.
+
+This covers two papers, not the whole literature. Work on polynomial activation functions (for example, the papers Choraria et al. cite) should be searched before claiming novelty.
