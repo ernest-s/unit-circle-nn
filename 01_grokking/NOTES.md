@@ -11,7 +11,7 @@
 When standard real-valued neural networks (ReLU MLPs or Transformers) are trained on small algorithmic tasks such as modular addition $(a + b) \bmod p$ or modular multiplication $(a \cdot b) \bmod p$, they exhibit **grokking** (Power et al., 2022): the model rapidly memorizes the training split (100% train accuracy, ~0% test accuracy) and only generalizes tens of thousands of optimization steps later under weight decay.
 
 Mechanistic interpretability (Nanda et al., *ICLR* 2023; Gromov, 2023; He et al., 2026) revealed **how** grokked networks finally solve these tasks:
-1. Gradient descent painstakingly discovers **circular / unit-circle embeddings**, mapping discrete tokens $x \in \mathbb{Z}_p$ to phases $\omega_k x = \frac{2\pi k}{p} x$ on $S^1$.
+1. Gradient descent painstakingly discovers **circular / unit-circle embeddings**, mapping discrete tokens $`x \in \mathbb{Z}_p`$ to phases $`\omega_k x = \frac{2\pi k}{p} x`$ on $S^1$.
 2. Hidden layers self-organize into **Fourier / phasor filters**, implementing modular addition geometrically as phase rotation and constructive/destructive wave interference ($`\cos(\omega_k(a+b)) = \cos(\omega_k a)\cos(\omega_k b) - \sin(\omega_k a)\sin(\omega_k b)`$).
 
 **The Gap:** Standard Euclidean neurons (ReLU/GELU) have to *fight* their own piecewise-linear geometry to approximate circular rotations and trigonometric interference. Conversely, **native unit-circle ($S^1$) neurons** already live on the exact manifold where cyclic group characters reside—yet we do not have a clean, fair, parameter-matched test of whether replacing ReLU layers with singularity-free $S^1$ angular layers:
@@ -48,8 +48,13 @@ Given input angles $\boldsymbol{\theta} \in \mathbb{T}^n$, each neuron computes 
 * **Expressivity:** Because $\cos(w\sin\theta)$ and $\sin(w\sin\theta)$ expand into Bessel-function harmonic series ($`J_m(w)`$), even a single hidden layer generates rich multi-frequency harmonics automatically.
 
 ### 3.2 Linear-Phase $S^1$ Layer (`S1-Phase`) — Direct Rotation Inductive Bias
-Computes a linear phase combination $\Phi_j(\boldsymbol{\theta}) = b_j + \sum_{k=1}^{n} W_{jk}\theta_k$ before projecting onto the unit circle $\mathbf{v}_j = (\cos\Phi_j, \sin\Phi_j) \in S^1$.
-* **Properties:** Directly encodes additive phase superposition ($\Phi \propto \theta_a + \theta_b$), matching the exact Fourier-addition circuit discovered in grokking—while relaxing strict $2\pi$-periodicity on raw input angles (which is recovered in subsequent layers if followed by `S1-Trig`).
+Computes a linear phase combination before projecting onto the unit circle:
+
+```math
+\Phi_j(\boldsymbol{\theta}) = b_j + \sum_{k=1}^{n} W_{jk}\theta_k, \qquad \mathbf{v}_j(\boldsymbol{\theta}) = \begin{pmatrix} \cos\Phi_j(\boldsymbol{\theta}) \\ \sin\Phi_j(\boldsymbol{\theta}) \end{pmatrix} \in S^1
+```
+
+* **Properties:** Directly encodes additive phase superposition ($`\Phi \propto \theta_a + \theta_b`$), matching the exact Fourier-addition circuit discovered in grokking—while relaxing strict $2\pi$-periodicity on raw input angles (which is recovered in subsequent layers if followed by `S1-Trig`).
 
 ---
 
