@@ -40,7 +40,7 @@ Rather than treating $S^1$ neurons as a generic drop-in replacement for every ta
 | **02** | `02_phase_collapse/` *(planned)* | **Deep $S^1$ Trainability, Initialization & Fast Kuramoto Alternatives** | Can variance/frequency-preserving init + **Toroidal Normalization** (controlling Kuramoto order parameter $R$) train 20+ layer feedforward $S^1$ networks without phase collapse or frequency explosion—capturing benefits of iterative Kuramoto networks (AKOrN / KoPE) without ODE overhead? | Planned |
 | **03** | `03_periodic_extrapolation/` *(planned)* | **Out-of-Domain Periodic & Coupled-Oscillator Extrapolation** | Do frequency-controlled $S^1$ stacks extrapolate multi-frequency waves and coupled non-linear oscillators beyond the training horizon better than ReLU, Fourier Features, and SIREN? | Planned |
 | **04** | [`04_toroidal_domains/`](04_toroidal_domains/) | **End-to-End Toroidal Networks ($`\mathbb{T}^{d_0} \to \mathbb{T}^{d_L}`$)** | When inputs and outputs are angles (robot-arm kinematics, coupled phase-oscillator flows), do tied `cos`/`sin` pairs or a winding-preserving residual outperform parameter-matched baselines? **Verdict:** no. The residual beat GELU networks on the oscillators, but lost to a quadratic network on the arm and to a plain `cos` network on the oscillators ([details](04_toroidal_domains/NOTES.md#8-results)). | **Concluded (negative)** |
-| **05** | `05_phase_quantization/` *(planned)* | **Outlier-Free Extreme Phase Quantization (2–4 Bit)** | Because $S^1$ activations live uniformly on $[-\pi, \pi)$ with zero activation outliers by construction, do uniformly quantized discrete-phase networks (4/8/16 roots of unity via STE backprop) retain accuracy far better than low-bit quantized ReLU MLPs? | Planned |
+| **05** | [`05_phase_quantization/`](05_phase_quantization/) | **Low-Bit Phase Quantization (2–4 Bit)** | $S^1$ activations need no clipping range, because phases wrap around the circle. Does rounding them to 4, 8 or 16 points keep more accuracy than fairly quantized `ReLU`, `GELU`, `tanh` and `cos` networks of the same size ([plan](05_phase_quantization/NOTES.md))? | **Active (planning)** |
 | **06** | [`06_activation_frequency/`](06_activation_frequency/) | **Activation Spectral Bias & the $`2^L`$ Harmonic Crossover** | Emerged from Gaps 01 & 04: on circular inputs $`[\cos\boldsymbol{\theta}, \sin\boldsymbol{\theta}]`$, does target harmonic order $M$ relative to the polynomial ceiling $`2^L`$ predict the exact crossover between `quadratic` and `cos_rand` (against `GELU`, `ReLU`, and `Hat`)? **Verdict:** only partly. On synthetic targets at $L = 2$, a plain quadratic network beats `cos` at order 4 and loses at order 5, as predicted (though `GELU` also beats `cos` up to order 5, and `Hat` matches `ReLU` on test error). On the Gap 04 oscillator flow, `cos` is ahead at every flow time, even where almost all the energy is below the ceiling ([details](06_activation_frequency/NOTES.md#8-results)). | **Mixed (gate passed, flow test failed)** |
 
 ---
@@ -66,6 +66,8 @@ unit-circle-nn/
 │   ├── run_gate.py                 # Runs the gate and saves results
 │   ├── test_toroidal_lib.py        # Checks on tasks, models and training
 │   └── results/                    # Saved CSVs and figures
+├── 05_phase_quantization/
+│   └── NOTES.md                    # Gap 5 plan and decision rule
 └── 06_activation_frequency/
     ├── NOTES.md                    # Gap 6 plan, decision rule, and results
     ├── gate_experiments.ipynb      # Gate study: four models across target orders 2 to 6
