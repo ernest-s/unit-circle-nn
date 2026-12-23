@@ -1,0 +1,14 @@
+name: unit-circle-nn
+channels:
+  - defaults
+dependencies:
+  - python=3.12
+  - pip
+  - numpy
+  - pandas
+  - matplotlib
+  - ipykernel
+  - jupyterlab
+  - nbconvert
+  - pip:
+      - torch

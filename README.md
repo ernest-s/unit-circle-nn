@@ -36,7 +36,7 @@ Rather than treating $S^1$ neurons as a generic drop-in replacement for every ta
 
 | # | Folder | Research Question | Core Hypothesis & Baselines | Status |
 | :---: | :--- | :--- | :--- | :---: |
-| **01** | [`01_grokking/`](01_grokking/) | **Eliminating Grokking in Modular & Group Arithmetic** | Since grokked ReLU/Transformer models solve $(a+b)\bmod p$ by inventing unit-circle Fourier embeddings, do native $S^1$ layers generalize dramatically faster and at lower training fractions (using random discrete token embeddings, no hardcoded circular encodings)? | **Active** |
+| **01** | [`01_grokking/`](01_grokking/) | **Eliminating Grokking in Modular & Group Arithmetic** | Since grokked ReLU/Transformer models solve $(a+b)\bmod p$ by inventing unit-circle Fourier embeddings, do native $S^1$ layers generalize dramatically faster and at lower training fractions (using random discrete token embeddings, no hardcoded circular encodings)? **First result:** faster than ReLU, but not than tuned `cos` or quadratic activations ([details](01_grokking/NOTES.md#5-results-december-2026)). | **First results** |
 | **02** | `02_phase_collapse/` *(planned)* | **Deep $S^1$ Trainability, Initialization & Fast Kuramoto Alternatives** | Can variance/frequency-preserving init + **Toroidal Normalization** (controlling Kuramoto order parameter $R$) train 20+ layer feedforward $S^1$ networks without phase collapse or frequency explosion—capturing benefits of iterative Kuramoto networks (AKOrN / KoPE) without ODE overhead? | Planned |
 | **03** | `03_periodic_extrapolation/` *(planned)* | **Out-of-Domain Periodic & Coupled-Oscillator Extrapolation** | Do frequency-controlled $S^1$ stacks extrapolate multi-frequency waves and coupled non-linear oscillators beyond the training horizon better than ReLU, Fourier Features, and SIREN? | Planned |
 | **04** | `04_toroidal_domains/` *(planned)* | **End-to-End Toroidal Networks ($`\mathbb{T}^{d_0} \to \mathbb{T}^{d_L}`$)** | On strictly circular input-to-output tasks (robot-arm inverse kinematics, torsion angles, directional fields), do end-to-end $S^1$ hidden layers outperform $(\cos,\sin)$-encoded ReLU MLPs trained with circular loss $1 - \cos(\hat{\theta} - \theta)$? | Planned |
@@ -49,22 +49,29 @@ Rather than treating $S^1$ neurons as a generic drop-in replacement for every ta
 ```text
 unit-circle-nn/
 ├── README.md                  # Overarching vision, math, and 5-gap roadmap (this file)
+├── environment.yml            # Conda environment
 ├── .gitignore                 # Standard Python / PyTorch ignores
-├── papers/                    # Local copies of open-access reference PDFs
 └── 01_grokking/
-    ├── NOTES.md               # Gap 1 research note, hypotheses, and experiment plan
-    └── s1_grokking_exp.py     # Parameter-matched ReLU vs. S1-Trig vs. S1-Phase PyTorch benchmark
+    ├── NOTES.md                    # Gap 1 research note, hypotheses, and results
+    ├── grokking_experiments.ipynb  # Full study: six activations, tuning, data sweep, S5
+    ├── grokking_lib.py             # Batched training engine used by the notebook
+    ├── results/                    # Saved CSVs and figures
+    └── s1_grokking_exp.py          # Original minimal ReLU vs. S1 script
 ```
 
 ---
 
 ## 4. Quickstart
 
-Requires Python 3.10+ and PyTorch (automatically uses `cuda`, Apple Silicon `mps`, or `cpu`):
+Create the conda environment (training automatically uses `cuda`, Apple Silicon `mps`, or `cpu`):
 
 ```bash
-python 01_grokking/s1_grokking_exp.py
+conda env create -f environment.yml
+conda activate unit-circle-nn
+jupyter lab 01_grokking/grokking_experiments.ipynb
 ```
+
+The notebook loads saved results by default. Set `RERUN = True` in its first code cell to recompute everything (about 40 minutes on an Apple M1).
 
 ---
 

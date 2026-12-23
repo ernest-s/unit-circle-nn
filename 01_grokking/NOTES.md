@@ -70,16 +70,38 @@ R = \frac{1}{H}\sum_{j=1}^{H} \left|\frac{1}{B}\sum_{i=1}^{B} e^{i\Phi_{i,j}}\ri
 
 ---
 
-## 5. Planned Weekend Experiment Roadmap
+## 5. Results (December 2026)
 
-1. **Experiment 1 (Quick Script — `s1_grokking_exp.py`):** Compare `ReLU-MLP`, `S1-Trig`, and `S1-Phase` on $(a + b) \bmod 97$ (30% train split, AdamW, weight decay `1.0`) for 2,000–5,000 steps; log train/test accuracy, exact step to 99% test accuracy, and phase dispersion $R$.
-2. **Experiment 2 (Sample Efficiency Curve):** Sweep training fraction $f \in \lbrace 0.15, 0.20, 0.30, 0.40, 0.50 \rbrace$ across 5 random seeds.
-3. **Experiment 3 (Harder Algebra):** Switch task to modular multiplication $(a \cdot b) \bmod 97$ and modular quadratic $(a^2 + b^2) \bmod 97$ (1-line change in `make_data`).
-4. **Experiment 4 (Interpretability Plot):** After training, take the FFT of the learned angle embeddings $\boldsymbol{\theta}(0), \dots, \boldsymbol{\theta}(p-1)$ and visualize whether `S1` neurons discover cleaner, sparser Fourier frequencies than ReLU MLPs.
+Full details, figures and limits are in [`grokking_experiments.ipynb`](grokking_experiments.ipynb); raw data is in [`results/`](results/). All models have about 23.9k parameters (27.6k on $S_5$). "Solved" means at least 99% test accuracy. Settings were tuned per model on separate seeds.
+
+| Model | Addition, shared settings: median solve step | Addition, tuned: median solve step | Tuned, 20% data: seeds solved | Tuned, 15% data: seeds solved | $S_5$, tuned: seeds solved |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Quadratic | 2200 | **300** | 5/5 | 4/5 | 3/3 |
+| `cos` | not solved | 350 | 5/5 | 4/5 | 3/3 |
+| `S1-Trig` | **1300** | 450 | 4/5 | 0/5 | 0/3 |
+| `S1-Phase` | 2250 | 800 | 2/5 | 0/5 | 0/3 |
+| ReLU | 4225 (4/5 seeds) | 850 | 0/5 | 0/5 | 3/3 |
+| `sin` | not solved | 1150 | 0/5 | 0/5 | 2/3 |
+
+The first two columns use 30% training data and 5 seeds; $S_5$ uses 50% and 3 seeds, with a limit of 6,000 steps.
+
+### Verdict on the hypotheses
+
+* **H1 (Grokking Acceleration): partly supported.** `S1-Trig` generalizes sooner than ReLU and from less data, but tuning shrinks the speedup from about 3x to 2x, and `S1-Phase` is no faster than tuned ReLU. Grokking is shortened, not eliminated.
+* **H2 (Task Specificity): not supported.** Multiplication by nonzero numbers mod a prime is addition mod $p-1$ with relabelled tokens, which learned embeddings can absorb, so it is not a harder test. On $(a^2 + ab + b^2) \bmod p$, no model got above chance with shared settings.
+* **H3 (Phase Collapse): not tested** in this study.
+* **Circle geometry vs. periodicity:** neither explains the gains well. Plain `cos` and the non-periodic quadratic activation beat both $S^1$ models after tuning.
+
+## 6. Next Steps
+
+1. Test whether **even activations** are what matters: $\cos\Phi$ behaves like $1 - \Phi^2/2$ near zero, while $\sin\Phi$ is almost linear. Compare `cos`, `sin` and `S1` at several initial phase scales and biases.
+2. Repeat the sweep with settings tuned at each training fraction and a wider learning-rate grid.
+3. Run $S_5$ for longer to see whether the $S^1$ models eventually solve it.
+4. Otherwise, move on to problems whose inputs and outputs are really circular (Gap 4), where the geometry is part of the task.
 
 ---
 
-## 6. Key References
+## 7. Key References
 
 1. Power, A., Burda, Y., Edwards, H., Babuschkin, I., & Misra, V. (2022). *Grokking: Generalization Beyond Overfitting on Small Algorithmic Datasets.* [PDF](../papers/power2022_grokking.pdf) · [arXiv:2201.02177](https://arxiv.org/abs/2201.02177)
 2. Nanda, N., Chan, L., Lieberum, T., Smith, J., & Steinhardt, J. (2023). *Progress measures for grokking via mechanistic interpretability.* **ICLR 2023**. [PDF](../papers/nanda2023_progress_measures_grokking.pdf) · [arXiv:2301.05217](https://arxiv.org/abs/2301.05217)
