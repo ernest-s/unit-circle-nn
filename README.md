@@ -90,5 +90,8 @@ The notebook loads saved results by default. Set `RERUN = True` in its first cod
   * Xiao, Wang, Han, Shan, & Li (2026) — *Kuramoto Oscillatory Phase Encoding (KoPE)* (*ICML 2026*) · [PDF](papers/xiao2026_kope.pdf) · [arXiv](https://arxiv.org/abs/2604.07904)
 * **Grokking & Circular Representations:**
   * Power et al. (2022) — *Grokking: Generalization Beyond Overfitting on Small Algorithmic Datasets* · [PDF](papers/power2022_grokking.pdf) · [arXiv](https://arxiv.org/abs/2201.02177)
+  * Liu, Michaud, & Tegmark (2022 / *ICLR 2023*) — *Omnigrok: Grokking Beyond Algorithmic Data* · [PDF](papers/liu2022_omnigrok.pdf) · [arXiv](https://arxiv.org/abs/2210.01117)
   * Gromov (2023) — *Grokking modular arithmetic* · [PDF](papers/gromov2023_grokking_modular_arithmetic.pdf) · [arXiv](https://arxiv.org/abs/2301.02679)
   * Nanda et al. (2023) — *Progress measures for grokking via mechanistic interpretability* (*ICLR 2023*) · [PDF](papers/nanda2023_progress_measures_grokking.pdf) · [arXiv](https://arxiv.org/abs/2301.05217)
+  * Chughtai, Chan, & Nanda (2023) — *A Toy Model of Universality: Reverse Engineering How Networks Learn Group Operations* (*ICML 2023*) · [PDF](papers/chughtai2023_toy_model_universality.pdf) · [arXiv](https://arxiv.org/abs/2302.03025)
+  * Varma et al. (2023 / *ICLR 2024*) — *Explaining Grokking Through Circuit Efficiency* · [PDF](papers/varma2023_grokking_circuit_efficiency.pdf) · [arXiv](https://arxiv.org/abs/2309.02390)

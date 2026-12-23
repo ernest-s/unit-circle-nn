@@ -104,8 +104,11 @@ The first two columns use 30% training data and 5 seeds; $S_5$ uses 50% and 3 se
 ## 7. Key References
 
 1. Power, A., Burda, Y., Edwards, H., Babuschkin, I., & Misra, V. (2022). *Grokking: Generalization Beyond Overfitting on Small Algorithmic Datasets.* [PDF](../papers/power2022_grokking.pdf) · [arXiv:2201.02177](https://arxiv.org/abs/2201.02177)
-2. Nanda, N., Chan, L., Lieberum, T., Smith, J., & Steinhardt, J. (2023). *Progress measures for grokking via mechanistic interpretability.* **ICLR 2023**. [PDF](../papers/nanda2023_progress_measures_grokking.pdf) · [arXiv:2301.05217](https://arxiv.org/abs/2301.05217)
-3. Gromov, A. (2023). *Grokking modular arithmetic.* [PDF](../papers/gromov2023_grokking_modular_arithmetic.pdf) · [arXiv:2301.02679](https://arxiv.org/abs/2301.02679)
-4. Aizenberg, I. (2011). *Complex-Valued Neural Networks with Multi-Valued Neurons.* **Springer** (book). [PDF](../papers/aizenberg2011_mvn.pdf) · [DOI](https://doi.org/10.1007/978-3-642-20353-4)
-5. Sitzmann, V., et al. (2020). *Implicit Neural Representations with Periodic Activation Functions (SIREN).* **NeurIPS 2020**. [PDF](../papers/sitzmann2020_siren.pdf) · [arXiv:2006.09661](https://arxiv.org/abs/2006.09661)
-6. Miyato, T., Löwe, S., Geiger, A., & Welling, M. (2025). *Artificial Kuramoto Oscillatory Neurons (AKOrN).* **ICLR 2025 Oral**. [PDF](../papers/miyato2025_akorn.pdf) · [arXiv:2410.13821](https://arxiv.org/abs/2410.13821)
+2. Liu, Z., Michaud, E. J., & Tegmark, M. (2022). *Omnigrok: Grokking Beyond Algorithmic Data.* **ICLR 2023**. [PDF](../papers/liu2022_omnigrok.pdf) · [arXiv:2210.01117](https://arxiv.org/abs/2210.01117)
+3. Nanda, N., Chan, L., Lieberum, T., Smith, J., & Steinhardt, J. (2023). *Progress measures for grokking via mechanistic interpretability.* **ICLR 2023**. [PDF](../papers/nanda2023_progress_measures_grokking.pdf) · [arXiv:2301.05217](https://arxiv.org/abs/2301.05217)
+4. Gromov, A. (2023). *Grokking modular arithmetic.* [PDF](../papers/gromov2023_grokking_modular_arithmetic.pdf) · [arXiv:2301.02679](https://arxiv.org/abs/2301.02679)
+5. Chughtai, B., Chan, L., & Nanda, N. (2023). *A Toy Model of Universality: Reverse Engineering How Networks Learn Group Operations.* **ICML 2023**. [PDF](../papers/chughtai2023_toy_model_universality.pdf) · [arXiv:2302.03025](https://arxiv.org/abs/2302.03025)
+6. Varma, V., Shah, R., Kenton, Z., Kramár, J., & Kumar, R. (2023). *Explaining Grokking Through Circuit Efficiency.* **ICLR 2024**. [PDF](../papers/varma2023_grokking_circuit_efficiency.pdf) · [arXiv:2309.02390](https://arxiv.org/abs/2309.02390)
+7. Aizenberg, I. (2011). *Complex-Valued Neural Networks with Multi-Valued Neurons.* **Springer** (book). [PDF](../papers/aizenberg2011_mvn.pdf) · [DOI](https://doi.org/10.1007/978-3-642-20353-4)
+8. Sitzmann, V., et al. (2020). *Implicit Neural Representations with Periodic Activation Functions (SIREN).* **NeurIPS 2020**. [PDF](../papers/sitzmann2020_siren.pdf) · [arXiv:2006.09661](https://arxiv.org/abs/2006.09661)
+9. Miyato, T., Löwe, S., Geiger, A., & Welling, M. (2025). *Artificial Kuramoto Oscillatory Neurons (AKOrN).* **ICLR 2025 Oral**. [PDF](../papers/miyato2025_akorn.pdf) · [arXiv:2410.13821](https://arxiv.org/abs/2410.13821)
