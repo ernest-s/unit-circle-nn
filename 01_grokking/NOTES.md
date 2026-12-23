@@ -57,13 +57,11 @@ Computes a linear phase combination $\Phi_j(\boldsymbol{\theta}) = b_j + \sum_{k
 
 * **H1 (Grokking Acceleration):** At matched parameter count and weight decay on $(a + b) \bmod p$ ($p = 97$, 30% train fraction), `S1-Phase` and `S1-Trig` reach 99% test accuracy in dramatically fewer epochs than a standard ReLU MLP—and maintain generalization at lower training fractions (e.g., 15–25% where ReLU fails to grok).
 * **H2 (Task Specificity — Addition vs. Multiplication):** While `S1-Phase` has a natural inductive bias for additive groups $(a + b) \bmod p$, strictly periodic `S1-Trig` (which mixes harmonics non-linearly) should show stronger relative advantage on non-linear modular tasks like $(a \cdot b) \bmod p$ or $(a^2 + ab + b^2) \bmod p$.
-* **H3 (Phase Alignment & Collapse Diagnostic):** Tracking the **Kuramoto order parameter** (circular dispersion of hidden angles across the batch),
+* **H3 (Phase Alignment & Collapse Diagnostic):** Tracking the **Kuramoto order parameter** $R$ (circular dispersion of hidden angles across the batch, defined below) distinguishes healthy uniform circular representations ($R \approx 0$) from **phase collapse** ($R \to 1$, where neurons lock onto a single angle and lose capacity).
 
-  ```math
-  R = \frac{1}{H}\sum_{j=1}^{H} \left|\frac{1}{B}\sum_{i=1}^{B} e^{i\Phi_{i,j}}\right| \in [0, 1],
-  ```
-
-  distinguishes healthy uniform circular representations ($R \approx 0$) from **phase collapse** ($R \to 1$, where neurons lock onto a single angle and lose capacity).
+```math
+R = \frac{1}{H}\sum_{j=1}^{H} \left|\frac{1}{B}\sum_{i=1}^{B} e^{i\Phi_{i,j}}\right| \in [0, 1]
+```
 
 ---
 
