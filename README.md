@@ -71,8 +71,8 @@ python 01_grokking/s1_grokking_exp.py
 ## 5. Key Background Literature
 
 * **Phasor & Multi-Valued Neurons:**
-  * Noest (1988) — *Discrete-state phasor neural networks* (*Phys. Rev. A*) · [DOI (paywalled)](https://doi.org/10.1103/PhysRevA.38.2196)
-  * Aizenberg (2011) — *Complex-Valued Neural Networks with Multi-Valued Neurons* (Springer book) · [DOI (book)](https://doi.org/10.1007/978-3-642-20353-4)
+  * Noest (1988) — *Discrete-state phasor neural networks* (*Phys. Rev. A*) · [PDF](papers/noest1988_phasor_neural_networks.pdf) · [DOI](https://doi.org/10.1103/PhysRevA.38.2196)
+  * Aizenberg (2011) — *Complex-Valued Neural Networks with Multi-Valued Neurons* (Springer book) · [PDF](papers/aizenberg2011_mvn.pdf) · [DOI](https://doi.org/10.1007/978-3-642-20353-4)
   * Frady & Sommer (2019) — *Robust computation with rhythmic spike patterns* (*PNAS*) · [PDF](papers/frady2019_phasor_spike_patterns.pdf) · [arXiv](https://arxiv.org/abs/1901.07718)
 * **Periodic & Oscillatory Deep Learning:**
   * Sitzmann et al. (2020) — *Implicit Neural Representations with Periodic Activation Functions (SIREN)* (*NeurIPS 2020*) · [PDF](papers/sitzmann2020_siren.pdf) · [arXiv](https://arxiv.org/abs/2006.09661)
