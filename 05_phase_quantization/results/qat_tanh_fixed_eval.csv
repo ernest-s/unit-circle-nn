@@ -1,0 +1,6 @@
+regime,model,bits,seed,test_acc,train_acc,params,width
+qat,tanh_fixed,2,0,89.34,97.5182,335114,256
+qat,tanh_fixed,2,1,89.2,97.4509,335114,256
+qat,tanh_fixed,2,2,89.27,97.4127,335114,256
+qat,tanh_fixed,2,3,89.24,97.4255,335114,256
+qat,tanh_fixed,2,4,89.56,97.4909,335114,256

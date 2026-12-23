@@ -40,7 +40,7 @@ Rather than treating $S^1$ neurons as a generic drop-in replacement for every ta
 | **02** | `02_phase_collapse/` *(planned)* | **Deep $S^1$ Trainability, Initialization & Fast Kuramoto Alternatives** | Can variance/frequency-preserving init + **Toroidal Normalization** (controlling Kuramoto order parameter $R$) train 20+ layer feedforward $S^1$ networks without phase collapse or frequency explosion—capturing benefits of iterative Kuramoto networks (AKOrN / KoPE) without ODE overhead? | Planned |
 | **03** | `03_periodic_extrapolation/` *(planned)* | **Out-of-Domain Periodic & Coupled-Oscillator Extrapolation** | Do frequency-controlled $S^1$ stacks extrapolate multi-frequency waves and coupled non-linear oscillators beyond the training horizon better than ReLU, Fourier Features, and SIREN? | Planned |
 | **04** | [`04_toroidal_domains/`](04_toroidal_domains/) | **End-to-End Toroidal Networks ($`\mathbb{T}^{d_0} \to \mathbb{T}^{d_L}`$)** | When inputs and outputs are angles (robot-arm kinematics, coupled phase-oscillator flows), do tied `cos`/`sin` pairs or a winding-preserving residual outperform parameter-matched baselines? **Verdict:** no. The residual beat GELU networks on the oscillators, but lost to a quadratic network on the arm and to a plain `cos` network on the oscillators ([details](04_toroidal_domains/NOTES.md#8-results)). | **Concluded (negative)** |
-| **05** | [`05_phase_quantization/`](05_phase_quantization/) | **Low-Bit Phase Quantization (2–4 Bit)** | $S^1$ activations need no clipping range, because phases wrap around the circle. Does rounding them to 4, 8 or 16 points keep more accuracy than fairly quantized `ReLU`, `GELU`, `tanh` and `cos` networks of the same size ([plan](05_phase_quantization/NOTES.md))? | **Active (planning)** |
+| **05** | [`05_phase_quantization/`](05_phase_quantization/) | **Low-Bit Phase Quantization (2–4 Bit)** | $S^1$ activations need no clipping range, because phases wrap around the circle. Does rounding them to 4, 8 or 16 points keep more accuracy than fairly quantized `ReLU`, `GELU`, `tanh` and `cos` networks of the same size? **Verdict:** no. On Fashion-MNIST it lost to all five baselines on every seed, both when rounded to 3 bits after training and when trained at 2 bits. Outliers did occur in `ReLU`, but fitting the step size handled them ([details](05_phase_quantization/NOTES.md#8-results)). | **Concluded (negative)** |
 | **06** | [`06_activation_frequency/`](06_activation_frequency/) | **Activation Spectral Bias & the $`2^L`$ Harmonic Crossover** | Emerged from Gaps 01 & 04: on circular inputs $`[\cos\boldsymbol{\theta}, \sin\boldsymbol{\theta}]`$, does target harmonic order $M$ relative to the polynomial ceiling $`2^L`$ predict the exact crossover between `quadratic` and `cos_rand` (against `GELU`, `ReLU`, and `Hat`)? **Verdict:** only partly. On synthetic targets at $L = 2$, a plain quadratic network beats `cos` at order 4 and loses at order 5, as predicted (though `GELU` also beats `cos` up to order 5, and `Hat` matches `ReLU` on test error). On the Gap 04 oscillator flow, `cos` is ahead at every flow time, even where almost all the energy is below the ceiling ([details](06_activation_frequency/NOTES.md#8-results)). | **Mixed (gate passed, flow test failed)** |
 
 ---
@@ -67,7 +67,12 @@ unit-circle-nn/
 │   ├── test_toroidal_lib.py        # Checks on tasks, models and training
 │   └── results/                    # Saved CSVs and figures
 ├── 05_phase_quantization/
-│   └── NOTES.md                    # Gap 5 plan and decision rule
+│   ├── NOTES.md                    # Gap 5 plan, decision rule, and negative results
+│   ├── gate_experiments.ipynb      # Gate study: six activations rounded to 2, 3 and 4 bits
+│   ├── quant_lib.py                # Data, quantizers, batched training and tuning
+│   ├── run_gate.py                 # Runs the gate and saves results
+│   ├── test_quant_lib.py           # Checks on quantizers, gradients and training
+│   └── results/                    # Saved CSVs and figures
 └── 06_activation_frequency/
     ├── NOTES.md                    # Gap 6 plan, decision rule, and results
     ├── gate_experiments.ipynb      # Gate study: four models across target orders 2 to 6
@@ -92,7 +97,7 @@ conda activate unit-circle-nn
 jupyter lab
 ```
 
-Open any study notebook (`01_grokking/grokking_experiments.ipynb`, `04_toroidal_domains/gate_experiments.ipynb`, `06_activation_frequency/gate_experiments.ipynb`, or `06_activation_frequency/flow_experiments.ipynb`). All notebooks load saved results from their `results/` folders by default; to recompute from scratch, set `RERUN = True` in `01_grokking/grokking_experiments.ipynb` (about 40 minutes on an Apple M1) or clear `results/` and run the corresponding `run_gate.py` / `run_flow.py` script for Gaps 04 and 06.
+Open any study notebook (`01_grokking/grokking_experiments.ipynb`, `04_toroidal_domains/gate_experiments.ipynb`, `05_phase_quantization/gate_experiments.ipynb`, `06_activation_frequency/gate_experiments.ipynb`, or `06_activation_frequency/flow_experiments.ipynb`). All notebooks load saved results from their `results/` folders by default; to recompute from scratch, set `RERUN = True` in `01_grokking/grokking_experiments.ipynb` (about 40 minutes on an Apple M1) or clear `results/` and run the corresponding `run_gate.py` / `run_flow.py` script for Gaps 04, 05 and 06. Gap 05 downloads Fashion-MNIST (about 30 MB) on first use.
 
 ---
 
@@ -117,3 +122,10 @@ Open any study notebook (`01_grokking/grokking_experiments.ipynb`, `04_toroidal_
 * **Spectral Bias & Polynomial/Activation Theory:**
   * Choraria et al. (2022) — *The Spectral Bias of Polynomial Neural Networks* · [PDF](papers/choraria2022_polynomial_spectral_bias.pdf) · [arXiv](https://arxiv.org/abs/2202.13473)
   * Hong, Siegel, Tan, & Xu (2022) — *On the Activation Function Dependence of the Spectral Bias of Neural Networks* · [PDF](papers/hong2022_activation_spectral_bias.pdf) · [arXiv](https://arxiv.org/abs/2208.04924)
+* **Low-Bit Quantization & Phase Networks:**
+  * Choi et al. (2018) — *PACT: Parameterized Clipping Activation for Quantized Neural Networks* · [PDF](papers/choi2018_pact.pdf) · [arXiv](https://arxiv.org/abs/1805.06085)
+  * Esser et al. (2020) — *Learned Step Size Quantization (LSQ)* (*ICLR 2020*) · [PDF](papers/esser2020_lsq.pdf) · [arXiv](https://arxiv.org/abs/1902.08153)
+  * Bhalgat et al. (2020) — *LSQ+: Improving low-bit quantization through learnable offsets and better initialization* (*CVPR Workshops 2020*) · [PDF](papers/bhalgat2020_lsq_plus.pdf) · [arXiv](https://arxiv.org/abs/2004.09576)
+  * Ni et al. (2021) — *WrapNet: Neural Net Inference with Ultra-Low-Precision Arithmetic* (*ICLR 2021*) · [PDF](papers/ni2021_wrapnet.pdf) · [arXiv](https://arxiv.org/abs/2007.13242)
+  * Olin-Ammentorp & Bazhenov (2021) — *Deep Phasor Networks: Connecting Conventional and Spiking Neural Networks* · [PDF](papers/olin2021_deep_phasor_networks.pdf) · [arXiv](https://arxiv.org/abs/2106.11908)
+  * Vargas et al. (2024) — *BiPer: Binary Neural Networks using a Periodic Function* · [PDF](papers/vargas2024_biper.pdf) · [arXiv](https://arxiv.org/abs/2404.01278)

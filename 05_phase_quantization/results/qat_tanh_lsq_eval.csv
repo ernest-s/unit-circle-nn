@@ -1,0 +1,6 @@
+regime,model,bits,seed,test_acc,train_acc,params,width
+qat,tanh_lsq,2,0,89.38,96.3109,335117,256
+qat,tanh_lsq,2,1,89.67,96.1164,335117,256
+qat,tanh_lsq,2,2,89.51,96.16,335117,256
+qat,tanh_lsq,2,3,89.19,96.1455,335117,256
+qat,tanh_lsq,2,4,89.34,96.0927,335117,256

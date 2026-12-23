@@ -10,3 +10,4 @@ venv/
 wandb/
 mlruns/
 .ipynb_checkpoints/
+05_phase_quantization/data/

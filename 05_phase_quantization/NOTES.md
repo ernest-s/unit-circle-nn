@@ -1,7 +1,7 @@
 # Gap 05 Research Plan: Outlier-Free Extreme Phase Quantization (2–4 Bit)
 
 **Project Type:** Independent Classical ML Side Project  
-**Status:** Planned (revised after review), nothing run yet  
+**Status:** Concluded (negative): both primary tests failed, so Task B and step 5 were not run ([results](#8-results))  
 **Date:** December 2026
 
 ---
@@ -61,6 +61,7 @@ Rounding noise as a share of signal energy, for normally distributed pre-activat
 3. **Fair Euclidean PTQ (no min-max straw man):** For post-training quantization of FP32 `relu`, `gelu`, and `tanh`, calibrate each layer's step size (and offset for `gelu`) on training examples by minimizing layerwise quantization MSE (`*_mse`). Report naive min-max PTQ only as a diagnostic to visualize outlier sensitivity; **MSE-calibrated PTQ** is the gate baseline.
 4. **Fair Euclidean QAT (LSQ):** Give `relu`, `gelu`, and `tanh` per-layer trainable step sizes with Esser et al. (2020) gradient scaling (`1 / sqrt(N * Q_p)`). `gelu` also gets a learned offset, as in LSQ+ (Bhalgat et al., 2020), because GELU never goes below about -0.17 and a signed grid would waste half of its four levels at 2 bits. Also include `tanh_fixed` and `cos_fixed` (no learned scale) to match `s1_phase`'s zero-scale simplicity.
 5. **Interior-verified tuning on separate seeds:** Tune `lr`, `wd`, and `init_scale` (plus phase-bias init for `s1_phase` and `cos`) on seeds `100, 101` until the best config sits strictly inside the search grid; evaluate on fresh seeds `0..4`.
+   * **Both phase initializations (random and zero) are searched for `s1_phase` and `cos`,** so these two models get about twice as many settings as the others.
    * **Always tune on the validation split, never on test.** The dataset is fixed here, so seeds change only the initialization and batch order.
    * **PTQ models are tuned on FP32 validation accuracy,** then quantized without further choices. QAT models are tuned on their quantized validation accuracy.
 6. **Outlier diagnostics mandatory:** Log per-layer FP32 activation kurtosis and max-to-RMS ratio for every model on each task run, so we know whether outliers actually occurred.
@@ -72,7 +73,7 @@ Rounding noise as a share of signal energy, for normally distributed pre-activat
 
 Two standard non-periodic benchmarks: a small MLP, which alone decides the gate, and a small Transformer, which runs only if the gate passes.
 
-**Why the Transformer is not in the gate:** a similar model took about 104 ms per step on the Apple M1, or 4.3 minutes per run. Tuning every model fully would take roughly 40 to 70 hours. The MLP takes about 5 seconds per run.
+**Why the Transformer is not in the gate:** a similar model took about 104 ms per step on the Apple M1, or 4.3 minutes per run. Tuning every model fully would take roughly 40 to 70 hours. The MLP takes about 5 to 9 seconds per run.
 
 ### Experiment 1 (Gate — Task A): 4-Layer MLP on Fashion-MNIST
 A clean, fast vision classification benchmark with zero periodic inductive bias.
@@ -168,9 +169,11 @@ Each primary test uses one bit width and one task, chosen in advance, so `s1_pha
 ## 6. Execution Plan
 
 1. **Read core prior art first:** **WrapNet** (Ni et al., 2021), **LSQ** (Esser et al., 2020), **LSQ+** (Bhalgat et al., 2020), **PACT** (Choi et al., 2018), **BiPer** (Vargas et al., 2024), **Deep Phasor Networks** (Olin-Ammentorp & Bazhenov, 2021), and **Noest (1988)** (`papers/noest1988_phasor_neural_networks.pdf`).
-   * From the abstracts only: WrapNet uses a periodic activation to tolerate integer overflow, and BiPer uses a periodic function to binarize *weights*. Neither seems to test phase quantization of activations.
-   * Deep Phasor Networks already train phase-valued networks on Fashion-MNIST. Check whether they quantize the phases.
-   * One quick search found no networks trained with quantized phase activations. That is not enough to claim novelty.
+   * **Done before the gate. None of them answers this question,** so the plan is unchanged. Noest and Deep Phasor Networks were read in their main sections, and WrapNet, BiPer, LSQ and LSQ+ were searched for their methods. PACT was not read.
+   * **Noest (1988)** uses roots of unity as neuron states, but in an associative memory with fixed Hebbian couplings, not a network trained by gradients.
+   * **Deep Phasor Networks** train continuous phases. With one hidden layer they scored below ReLU on Fashion-MNIST (83.7% against 85.7%). No rounding of phases was found.
+   * **WrapNet** applies a cyclic function to the integer sum before a standard ReLU, to survive overflow. **BiPer** binarizes *weights* with a square wave.
+   * This covers a few papers, not the whole literature, so it is not enough to claim novelty.
 2. **Build `quant_lib.py` + `test_quant_lib.py`:**
    * Implement exact `s1_phase`, `lsq_quant` (with optional offset), `fixed_quant`, and per-layer MSE PTQ calibration.
    * Unit tests:
@@ -179,7 +182,7 @@ Each primary test uses one bit width and one task, chosen in advance, so `s1_pha
      * Verify STE backward passes non-zero finite gradients through `s1_phase` and matches analytical tangent gradients.
      * Verify parameter counts match within 1% on the Fashion-MNIST MLP (and on Tiny-GPT before Task B).
      * Verify LSQ gradient scaling matches Esser et al. (2020) and MSE PTQ strictly beats or matches naive min-max MSE on synthetic heavy-tailed tensors.
-3. **Run the gate on Task A (roughly 1 to 2 hours on an Apple M1, estimated from timed training steps):**
+3. **Run the gate on Task A (took 2 h 20 min on an Apple M1, as two parallel jobs):**
    * Tune `lr`, `wd`, and `init_scale` on seeds `100, 101` (interior-verified).
    * Evaluate FP32 + PTQ ($`b \in \lbrace 4, 3, 2 \rbrace`$) and 2-bit QAT on seeds `0..4`; save raw CSVs/JSONs to `results/` and summarize in `gate_experiments.ipynb`.
    * Apply the Gate Decision Rule without moving the goalposts.
@@ -195,16 +198,68 @@ Results go in this file under [`## 8. Results`](#8-results), whichever way they 
 1. **Noest, A. J. (1988).** *Discrete-state phasor neural networks.* **Phys. Rev. A**, 38(4), 2196–2199. [PDF](../papers/noest1988_phasor_neural_networks.pdf) · [DOI](https://doi.org/10.1103/PhysRevA.38.2196)
 2. **Aizenberg, I. (2011).** *Complex-Valued Neural Networks with Multi-Valued Neurons.* Springer. [PDF](../papers/aizenberg2011_mvn.pdf) · [DOI](https://doi.org/10.1007/978-3-642-20353-4)
 3. **Frady, E. P., & Sommer, F. T. (2019).** *Robust computation with rhythmic spike patterns.* **PNAS**, 116(36), 18050–18059. [PDF](../papers/frady2019_phasor_spike_patterns.pdf) · [arXiv:1901.07718](https://arxiv.org/abs/1901.07718)
-4. **Choi, J., Wang, Z., Venkataramani, S., Chuang, P. I.-J., Srinivasan, V., & Gopalakrishnan, K. (2018).** *PACT: Parameterized Clipping Activation for Quantized Neural Networks.* [arXiv:1805.06085](https://arxiv.org/abs/1805.06085)
-5. **Esser, S. K., McKinstry, J. L., Bablani, D., Appuswamy, R., & Modha, D. S. (2020).** *Learned Step Size Quantization (LSQ).* **ICLR 2020**. [arXiv:1902.08153](https://arxiv.org/abs/1902.08153)
-6. **Ni, R., Chu, H.-M., Castañeda, O., Chiang, P.-y., Studer, C., & Goldstein, T. (2021).** *WrapNet: Neural Net Inference with Ultra-Low-Precision Arithmetic.* **ICLR 2021**. [arXiv:2007.13242](https://arxiv.org/abs/2007.13242)
-7. **Vargas, E., Correa, C., Hinojosa, C., & Arguello, H. (2024).** *BiPer: Binary Neural Networks using a Periodic Function.* [arXiv:2404.01278](https://arxiv.org/abs/2404.01278)
+4. **Choi, J., Wang, Z., Venkataramani, S., Chuang, P. I.-J., Srinivasan, V., & Gopalakrishnan, K. (2018).** *PACT: Parameterized Clipping Activation for Quantized Neural Networks.* [PDF](../papers/choi2018_pact.pdf) · [arXiv:1805.06085](https://arxiv.org/abs/1805.06085)
+5. **Esser, S. K., McKinstry, J. L., Bablani, D., Appuswamy, R., & Modha, D. S. (2020).** *Learned Step Size Quantization (LSQ).* **ICLR 2020**. [PDF](../papers/esser2020_lsq.pdf) · [arXiv:1902.08153](https://arxiv.org/abs/1902.08153)
+6. **Ni, R., Chu, H.-M., Castañeda, O., Chiang, P.-y., Studer, C., & Goldstein, T. (2021).** *WrapNet: Neural Net Inference with Ultra-Low-Precision Arithmetic.* **ICLR 2021**. [PDF](../papers/ni2021_wrapnet.pdf) · [arXiv:2007.13242](https://arxiv.org/abs/2007.13242)
+7. **Vargas, E., Correa, C., Hinojosa, C., & Arguello, H. (2024).** *BiPer: Binary Neural Networks using a Periodic Function.* [PDF](../papers/vargas2024_biper.pdf) · [arXiv:2404.01278](https://arxiv.org/abs/2404.01278)
 8. **Sun, M., Chen, X., Kolter, J. Z., & Liu, Z. (2024).** *Massive Activations in Large Language Models.* **COLM 2024**. [arXiv:2402.17762](https://arxiv.org/abs/2402.17762)
-9. **Bhalgat, Y., Lee, J., Nagel, M., Blankevoort, T., & Kwak, N. (2020).** *LSQ+: Improving low-bit quantization through learnable offsets and better initialization.* **CVPR Workshops 2020**. [arXiv:2004.09576](https://arxiv.org/abs/2004.09576)
-10. **Olin-Ammentorp, W., & Bazhenov, M. (2021).** *Deep Phasor Networks: Connecting Conventional and Spiking Neural Networks.* [arXiv:2106.11908](https://arxiv.org/abs/2106.11908)
+9. **Bhalgat, Y., Lee, J., Nagel, M., Blankevoort, T., & Kwak, N. (2020).** *LSQ+: Improving low-bit quantization through learnable offsets and better initialization.* **CVPR Workshops 2020**. [PDF](../papers/bhalgat2020_lsq_plus.pdf) · [arXiv:2004.09576](https://arxiv.org/abs/2004.09576)
+10. **Olin-Ammentorp, W., & Bazhenov, M. (2021).** *Deep Phasor Networks: Connecting Conventional and Spiking Neural Networks.* [PDF](../papers/olin2021_deep_phasor_networks.pdf) · [arXiv:2106.11908](https://arxiv.org/abs/2106.11908)
 
 ---
 
 ## 8. Results
 
-*Pending execution of Step 1 (prior-art check) and Step 3 (Gate).*
+**Verdict: not supported.** Rounding phases on the circle keeps *less* accuracy than every baseline, both after training (3 bits) and during training (2 bits). `s1_phase` lost all 50 paired comparisons. By the rule in section 5, the study stops here, without the Transformer.
+
+Code: [`run_gate.py`](run_gate.py) and [`gate_experiments.ipynb`](gate_experiments.ipynb). Every best setting was inside its search grid.
+
+### Primary tests
+
+| Test | Baseline | `s1_phase` | Baseline accuracy | Gap (points) | Seeds won |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **P1** (PTQ, 3 bits) | `relu_mse` | 88.82 | 89.36 | -0.54 | 0/5 |
+| | `gelu_mse` | 88.82 | 89.42 | -0.60 | 0/5 |
+| | `tanh_mse` | 88.82 | 89.18 | -0.36 | 0/5 |
+| | `tanh_fixed` | 88.82 | 89.01 | -0.19 | 0/5 |
+| | `cos_fixed` | 88.82 | 89.67 | -0.85 | 0/5 |
+| **P2** (QAT, 2 bits) | `relu_lsq` | 88.50 | 89.44 | -0.94 | 0/5 |
+| | `gelu_lsq` | 88.50 | 89.47 | -0.97 | 0/5 |
+| | `tanh_lsq` | 88.50 | 89.38 | -0.88 | 0/5 |
+| | `tanh_fixed` | 88.50 | 89.27 | -0.77 | 0/5 |
+| | `cos_fixed` | 88.50 | 89.27 | -0.77 | 0/5 |
+
+* **P1: fail. P2: fail.** Passing needed a lead of at least 0.50 points over all five baselines.
+* **Which baselines did it fail to beat?** All of them, which is the "no advantage at all" case in section 5.
+* **The starting model was not the problem.** In full precision `s1` reaches 89.69%, within 0.24 points of the best model, so the FP32 condition in P1 is met.
+
+### All bit widths
+
+Median test accuracy (%) over 5 seeds. PTQ uses the `*_mse` versions of ReLU and GELU, and QAT uses LSQ.
+
+| Activation | FP32 | PTQ, 4 bits | PTQ, 3 bits | PTQ, 2 bits | QAT, 2 bits |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **`s1_phase`** | 89.69 | 89.48 | 88.82 | 81.49 | 88.50 |
+| `cos_fixed` | 89.93 | 89.74 | 89.67 | 88.92 | 89.27 |
+| ReLU | 89.86 | 89.78 | 89.36 | 87.92 | 89.44 |
+| GELU | 89.92 | 89.66 | 89.42 | 88.30 | 89.47 |
+| `tanh`, fitted or learned step | 89.38 | 89.35 | 89.18 | 88.58 | 89.38 |
+| `tanh_fixed` | 89.38 | 89.27 | 89.01 | 88.17 | 89.27 |
+
+![Accuracy by bit width, and 2-bit training results](results/gate.png)
+
+### What we learned
+
+* **Outliers are real, but calibration handles them.** The median max/RMS was 16.8 for ReLU and 6.7 for GELU, against 1.4 for the circle. When the largest value sets the range, ReLU falls to 52.08% at 2 bits. Fitting the step by mean squared error brings it back to 87.92%.
+* **Phase rounding costs about one extra bit, as the noise table in section 1 suggested.** `s1_phase` at 4 bits (89.48%) is close to the baselines at 3 bits (89.01 to 89.67%). This agrees with coarser rounding being the cause, but no experiment isolated it.
+* **H2 (decomposition): there is no gain to explain.** `s1_phase` does not beat ReLU or GELU. Being bounded or periodic is not harmful in itself, because `tanh` and `cos` hold up well.
+* **`cos_fixed` is the interesting one (exploratory).** It needs no calibration, yet has the highest median at 2 and 3 bits after training. Its lead over the best calibrated baseline is only 0.25 to 0.34 points, below our 0.50 margin, so this is a lead to follow, not a finding.
+* **H3 (stability): no advantage.** No tuning run diverged at 2 bits for `s1_phase`, `relu_lsq` or `gelu_lsq`. On the settings all three shared, the worst `s1_phase` run was lower (85.0%, against 88.6% and 88.4%).
+* **H1 and H4 were not tested,** because they need the Transformer.
+
+### Limits
+
+* **One small task.** All full-precision models are within 0.6 points of each other on Fashion-MNIST. A large Transformer may have outliers that are harder to calibrate away.
+* **Equal parameters, not equal activation bits.** `s1_phase` uses 19.5% fewer activation bits per layer. The equal-bits check belonged to step 5 and was not run.
+* **LSQ was trained from scratch.** Esser et al. (2020) start from a trained full-precision model, so the learned-step baselines may be slightly weaker than they could be. That would only widen the gap.
+* **Only activations were rounded,** and QAT was run only at 2 bits.

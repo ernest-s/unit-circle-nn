@@ -1,0 +1,9 @@
+{
+ "lr": 0.001,
+ "wd": 0.1,
+ "init": 2.0,
+ "phase": "none",
+ "val_acc": 90.37,
+ "settings": 36,
+ "interior": true
+}

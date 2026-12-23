@@ -1,0 +1,6 @@
+regime,model,bits,seed,test_acc,train_acc,params,width
+qat,gelu_lsq,2,0,89.38,98.0109,335120,256
+qat,gelu_lsq,2,1,89.5,98.0655,335120,256
+qat,gelu_lsq,2,2,89.55,98.0127,335120,256
+qat,gelu_lsq,2,3,89.47,98.14,335120,256
+qat,gelu_lsq,2,4,89.26,98.0218,335120,256
