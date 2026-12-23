@@ -1,6 +1,6 @@
 # Unit-Circle ($S^1$) & Toroidal Neural Networks (`unit-circle-nn`)
 
-> **Exploring singularity-free, non-linear unit-circle ($S^1$) and toroidal ($\mathbb{T}^d$) neural architectures: grokking, deep phase stability, periodic extrapolation, circular domains, and outlier-free phase quantization.**
+> **Exploring singularity-free, non-linear unit-circle ($S^1$) and toroidal ($\mathbb{T}^d$) neural architectures: grokking, deep phase stability, periodic extrapolation, circular domains, outlier-free phase quantization, and activation spectral bias.**
 
 ---
 
@@ -41,7 +41,7 @@ Rather than treating $S^1$ neurons as a generic drop-in replacement for every ta
 | **03** | `03_periodic_extrapolation/` *(planned)* | **Out-of-Domain Periodic & Coupled-Oscillator Extrapolation** | Do frequency-controlled $S^1$ stacks extrapolate multi-frequency waves and coupled non-linear oscillators beyond the training horizon better than ReLU, Fourier Features, and SIREN? | Planned |
 | **04** | [`04_toroidal_domains/`](04_toroidal_domains/) | **End-to-End Toroidal Networks ($`\mathbb{T}^{d_0} \to \mathbb{T}^{d_L}`$)** | When inputs and outputs are angles (robot-arm kinematics, coupled phase-oscillator flows), do tied `cos`/`sin` pairs or a winding-preserving residual outperform parameter-matched baselines? **Verdict:** no. The residual beat GELU networks on the oscillators, but lost to a quadratic network on the arm and to a plain `cos` network on the oscillators ([details](04_toroidal_domains/NOTES.md#8-results)). | **Concluded (negative)** |
 | **05** | `05_phase_quantization/` *(planned)* | **Outlier-Free Extreme Phase Quantization (2–4 Bit)** | Because $S^1$ activations live uniformly on $[-\pi, \pi)$ with zero activation outliers by construction, do uniformly quantized discrete-phase networks (4/8/16 roots of unity via STE backprop) retain accuracy far better than low-bit quantized ReLU MLPs? | Planned |
-| **06** | [`06_activation_frequency/`](06_activation_frequency/) | **Activation Spectral Bias & the $`2^L`$ Harmonic Crossover** | Emerged from Gaps 01 & 04: on circular inputs $`[\cos\boldsymbol{\theta}, \sin\boldsymbol{\theta}]`$, does target harmonic order $M$ relative to the polynomial ceiling $`2^L`$ predict the exact crossover between `quadratic` and `cos_rand` (against `GELU`, `ReLU`, and `Hat`)? **Verdict:** only partly. On synthetic targets at $L = 2$, a plain quadratic network beats `cos` at order 4 and loses at order 5, as predicted. On the Gap 04 oscillator flow, `cos` is ahead at every flow time, even where almost all the energy is below the ceiling ([details](06_activation_frequency/NOTES.md#8-results)). | **Mixed (gate passed, flow test failed)** |
+| **06** | [`06_activation_frequency/`](06_activation_frequency/) | **Activation Spectral Bias & the $`2^L`$ Harmonic Crossover** | Emerged from Gaps 01 & 04: on circular inputs $`[\cos\boldsymbol{\theta}, \sin\boldsymbol{\theta}]`$, does target harmonic order $M$ relative to the polynomial ceiling $`2^L`$ predict the exact crossover between `quadratic` and `cos_rand` (against `GELU`, `ReLU`, and `Hat`)? **Verdict:** only partly. On synthetic targets at $L = 2$, a plain quadratic network beats `cos` at order 4 and loses at order 5, as predicted (though `GELU` also beats `cos` up to order 5, and `Hat` matches `ReLU` on test error). On the Gap 04 oscillator flow, `cos` is ahead at every flow time, even where almost all the energy is below the ceiling ([details](06_activation_frequency/NOTES.md#8-results)). | **Mixed (gate passed, flow test failed)** |
 
 ---
 
@@ -49,7 +49,7 @@ Rather than treating $S^1$ neurons as a generic drop-in replacement for every ta
 
 ```text
 unit-circle-nn/
-├── README.md                  # Overarching vision, math, and 5-gap roadmap (this file)
+├── README.md                  # Overarching vision, math, and 6-gap roadmap (this file)
 ├── environment.yml            # Conda environment
 ├── .gitignore                 # Standard Python / PyTorch ignores
 ├── papers/                    # Local copies of reference PDFs
@@ -67,7 +67,7 @@ unit-circle-nn/
 │   ├── test_toroidal_lib.py        # Checks on tasks, models and training
 │   └── results/                    # Saved CSVs and figures
 └── 06_activation_frequency/
-    ├── NOTES.md                    # Gap 6 plan, decision rule, and gate results
+    ├── NOTES.md                    # Gap 6 plan, decision rule, and results
     ├── gate_experiments.ipynb      # Gate study: four models across target orders 2 to 6
     ├── flow_experiments.ipynb      # Follow-up: oscillator flow-time sweep, ReLU and Hat
     ├── freq_lib.py                 # Targets, models, batched training and tuning
@@ -87,10 +87,10 @@ Create the conda environment (training automatically uses `cuda`, Apple Silicon 
 ```bash
 conda env create -f environment.yml
 conda activate unit-circle-nn
-jupyter lab 01_grokking/grokking_experiments.ipynb
+jupyter lab
 ```
 
-The notebook loads saved results by default. Set `RERUN = True` in its first code cell to recompute everything (about 40 minutes on an Apple M1).
+Open any study notebook (`01_grokking/grokking_experiments.ipynb`, `04_toroidal_domains/gate_experiments.ipynb`, `06_activation_frequency/gate_experiments.ipynb`, or `06_activation_frequency/flow_experiments.ipynb`). All notebooks load saved results from their `results/` folders by default; to recompute from scratch, set `RERUN = True` in `01_grokking/grokking_experiments.ipynb` (about 40 minutes on an Apple M1) or clear `results/` and run the corresponding `run_gate.py` / `run_flow.py` script for Gaps 04 and 06.
 
 ---
 
