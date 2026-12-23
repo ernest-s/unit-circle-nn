@@ -90,7 +90,7 @@ The first two columns use 30% training data and 5 seeds; $S_5$ uses 50% and 3 se
 * **H1 (Grokking Acceleration): partly supported.** `S1-Trig` generalizes sooner than ReLU and from less data, but tuning shrinks the speedup from about 3x to 2x, and `S1-Phase` is no faster than tuned ReLU. Grokking is shortened, not eliminated.
 * **H2 (Task Specificity): not supported.** Multiplication by nonzero numbers mod a prime is addition mod $p-1$ with relabelled tokens, which learned embeddings can absorb, so it is not a harder test. On $(a^2 + ab + b^2) \bmod p$, no model got above chance with shared settings.
 * **H3 (Phase Collapse): not tested** in this study.
-* **Circle geometry vs. periodicity:** neither explains the gains well. Plain `cos` and the non-periodic quadratic activation beat both $S^1$ models after tuning.
+* **Circle geometry vs. periodicity:** neither explains the gains well. Plain `cos` and the non-periodic quadratic activation beat both $S^1$ models after tuning. *(Note: Huang & Li, 2025 [`arXiv:2511.23443`] independently prove expressivity and sample-complexity benefits of `sin` over ReLU on modular addition; our results complement theirs by showing that with small biases under weight decay, even `cos` and `quadratic` outperform `sin` by ~3x in steps and solve 15–20% splits where `sin` fails.)*
 
 ## 6. Next Steps
 
@@ -109,6 +109,7 @@ The first two columns use 30% training data and 5 seeds; $S_5$ uses 50% and 3 se
 4. Gromov, A. (2023). *Grokking modular arithmetic.* [PDF](../papers/gromov2023_grokking_modular_arithmetic.pdf) · [arXiv:2301.02679](https://arxiv.org/abs/2301.02679)
 5. Chughtai, B., Chan, L., & Nanda, N. (2023). *A Toy Model of Universality: Reverse Engineering How Networks Learn Group Operations.* **ICML 2023**. [PDF](../papers/chughtai2023_toy_model_universality.pdf) · [arXiv:2302.03025](https://arxiv.org/abs/2302.03025)
 6. Varma, V., Shah, R., Kenton, Z., Kramár, J., & Kumar, R. (2023). *Explaining Grokking Through Circuit Efficiency.* **ICLR 2024**. [PDF](../papers/varma2023_grokking_circuit_efficiency.pdf) · [arXiv:2309.02390](https://arxiv.org/abs/2309.02390)
-7. Aizenberg, I. (2011). *Complex-Valued Neural Networks with Multi-Valued Neurons.* **Springer** (book). [PDF](../papers/aizenberg2011_mvn.pdf) · [DOI](https://doi.org/10.1007/978-3-642-20353-4)
-8. Sitzmann, V., et al. (2020). *Implicit Neural Representations with Periodic Activation Functions (SIREN).* **NeurIPS 2020**. [PDF](../papers/sitzmann2020_siren.pdf) · [arXiv:2006.09661](https://arxiv.org/abs/2006.09661)
-9. Miyato, T., Löwe, S., Geiger, A., & Welling, M. (2025). *Artificial Kuramoto Oscillatory Neurons (AKOrN).* **ICLR 2025 Oral**. [PDF](../papers/miyato2025_akorn.pdf) · [arXiv:2410.13821](https://arxiv.org/abs/2410.13821)
+7. Huang, T., & Li, Z. (2025). *Provable Benefits of Sinusoidal Activation for Modular Addition.* [PDF](../papers/huang2025_sinusoidal_modular_addition.pdf) · [arXiv:2511.23443](https://arxiv.org/abs/2511.23443)
+8. Aizenberg, I. (2011). *Complex-Valued Neural Networks with Multi-Valued Neurons.* **Springer** (book). [PDF](../papers/aizenberg2011_mvn.pdf) · [DOI](https://doi.org/10.1007/978-3-642-20353-4)
+9. Sitzmann, V., et al. (2020). *Implicit Neural Representations with Periodic Activation Functions (SIREN).* **NeurIPS 2020**. [PDF](../papers/sitzmann2020_siren.pdf) · [arXiv:2006.09661](https://arxiv.org/abs/2006.09661)
+10. Miyato, T., Löwe, S., Geiger, A., & Welling, M. (2025). *Artificial Kuramoto Oscillatory Neurons (AKOrN).* **ICLR 2025 Oral**. [PDF](../papers/miyato2025_akorn.pdf) · [arXiv:2410.13821](https://arxiv.org/abs/2410.13821)
