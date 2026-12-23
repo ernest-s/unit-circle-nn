@@ -50,6 +50,7 @@ Rather than treating $S^1$ neurons as a generic drop-in replacement for every ta
 unit-circle-nn/
 ├── README.md                  # Overarching vision, math, and 5-gap roadmap (this file)
 ├── .gitignore                 # Standard Python / PyTorch ignores
+├── papers/                    # Local copies of open-access reference PDFs
 └── 01_grokking/
     ├── NOTES.md               # Gap 1 research note, hypotheses, and experiment plan
     └── s1_grokking_exp.py     # Parameter-matched ReLU vs. S1-Trig vs. S1-Phase PyTorch benchmark
@@ -69,6 +70,15 @@ python 01_grokking/s1_grokking_exp.py
 
 ## 5. Key Background Literature
 
-* **Phasor & Multi-Valued Neurons:** Noest (1988); Aizenberg (*Complex-Valued Neural Networks with Multi-Valued Neurons*, Springer, 2011); Frady & Sommer (*PNAS*, 2019).
-* **Periodic & Oscillatory Deep Learning:** Sitzmann et al. (SIREN, *NeurIPS*, 2020); Miyato et al. (AKOrN, *ICLR*, 2025 Oral); Xiao et al. (KoPE, *ICML*, 2026).
-* **Grokking & Circular Representations:** Power et al. (2022); Nanda et al. (*ICLR*, 2023); Gromov (2023).
+* **Phasor & Multi-Valued Neurons:**
+  * Noest (1988) — *Discrete-state phasor neural networks* (*Phys. Rev. A*) · [DOI (paywalled)](https://doi.org/10.1103/PhysRevA.38.2196)
+  * Aizenberg (2011) — *Complex-Valued Neural Networks with Multi-Valued Neurons* (Springer book) · [DOI (book)](https://doi.org/10.1007/978-3-642-20353-4)
+  * Frady & Sommer (2019) — *Robust computation with rhythmic spike patterns* (*PNAS*) · [PDF](papers/frady2019_phasor_spike_patterns.pdf) · [arXiv](https://arxiv.org/abs/1901.07718)
+* **Periodic & Oscillatory Deep Learning:**
+  * Sitzmann et al. (2020) — *Implicit Neural Representations with Periodic Activation Functions (SIREN)* (*NeurIPS 2020*) · [PDF](papers/sitzmann2020_siren.pdf) · [arXiv](https://arxiv.org/abs/2006.09661)
+  * Miyato et al. (2025) — *Artificial Kuramoto Oscillatory Neurons (AKOrN)* (*ICLR 2025 Oral*) · [PDF](papers/miyato2025_akorn.pdf) · [arXiv](https://arxiv.org/abs/2410.13821)
+  * Xiao, Wang, Han, Shan, & Li (2026) — *Kuramoto Oscillatory Phase Encoding (KoPE)* (*ICML 2026*) · [PDF](papers/xiao2026_kope.pdf) · [arXiv](https://arxiv.org/abs/2604.07904)
+* **Grokking & Circular Representations:**
+  * Power et al. (2022) — *Grokking: Generalization Beyond Overfitting on Small Algorithmic Datasets* · [PDF](papers/power2022_grokking.pdf) · [arXiv](https://arxiv.org/abs/2201.02177)
+  * Gromov (2023) — *Grokking modular arithmetic* · [PDF](papers/gromov2023_grokking_modular_arithmetic.pdf) · [arXiv](https://arxiv.org/abs/2301.02679)
+  * Nanda et al. (2023) — *Progress measures for grokking via mechanistic interpretability* (*ICLR 2023*) · [PDF](papers/nanda2023_progress_measures_grokking.pdf) · [arXiv](https://arxiv.org/abs/2301.05217)

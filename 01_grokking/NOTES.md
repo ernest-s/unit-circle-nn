@@ -81,9 +81,9 @@ R = \frac{1}{H}\sum_{j=1}^{H} \left|\frac{1}{B}\sum_{i=1}^{B} e^{i\Phi_{i,j}}\ri
 
 ## 6. Key References
 
-1. Power, A., Burda, Y., Edwards, H., Babuschkin, I., & Misra, V. (2022). *Grokking: Generalization Beyond Overfitting on Small Algorithmic Datasets.* `arXiv:2201.02177`.
-2. Nanda, N., Chan, L., Lieberum, T., Smith, J., & Steinhardt, J. (2023). *Progress measures for grokking via mechanistic interpretability.* **ICLR 2023**.
-3. Gromov, A. (2023). *Grokking modular arithmetic.* `arXiv:2301.02679`.
-4. Aizenberg, I. (2011). *Complex-Valued Neural Networks with Multi-Valued Neurons.* **Springer**.
-5. Sitzmann, V., et al. (2020). *Implicit Neural Representations with Periodic Activation Functions (SIREN).* **NeurIPS 2020**.
-6. Miyato, T., Löwe, S., Geiger, A., & Welling, M. (2025). *Artificial Kuramoto Oscillatory Neurons (AKOrN).* **ICLR 2025**.
+1. Power, A., Burda, Y., Edwards, H., Babuschkin, I., & Misra, V. (2022). *Grokking: Generalization Beyond Overfitting on Small Algorithmic Datasets.* [PDF](../papers/power2022_grokking.pdf) · [arXiv:2201.02177](https://arxiv.org/abs/2201.02177)
+2. Nanda, N., Chan, L., Lieberum, T., Smith, J., & Steinhardt, J. (2023). *Progress measures for grokking via mechanistic interpretability.* **ICLR 2023**. [PDF](../papers/nanda2023_progress_measures_grokking.pdf) · [arXiv:2301.05217](https://arxiv.org/abs/2301.05217)
+3. Gromov, A. (2023). *Grokking modular arithmetic.* [PDF](../papers/gromov2023_grokking_modular_arithmetic.pdf) · [arXiv:2301.02679](https://arxiv.org/abs/2301.02679)
+4. Aizenberg, I. (2011). *Complex-Valued Neural Networks with Multi-Valued Neurons.* **Springer** (book). [DOI](https://doi.org/10.1007/978-3-642-20353-4)
+5. Sitzmann, V., et al. (2020). *Implicit Neural Representations with Periodic Activation Functions (SIREN).* **NeurIPS 2020**. [PDF](../papers/sitzmann2020_siren.pdf) · [arXiv:2006.09661](https://arxiv.org/abs/2006.09661)
+6. Miyato, T., Löwe, S., Geiger, A., & Welling, M. (2025). *Artificial Kuramoto Oscillatory Neurons (AKOrN).* **ICLR 2025 Oral**. [PDF](../papers/miyato2025_akorn.pdf) · [arXiv:2410.13821](https://arxiv.org/abs/2410.13821)
