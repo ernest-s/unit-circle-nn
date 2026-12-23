@@ -36,10 +36,10 @@ Rather than treating $S^1$ neurons as a generic drop-in replacement for every ta
 
 | # | Folder | Research Question | Core Hypothesis & Baselines | Status |
 | :---: | :--- | :--- | :--- | :---: |
-| **01** | [`01_grokking/`](01_grokking/) | **Eliminating Grokking in Modular & Group Arithmetic** | Since grokked ReLU/Transformer models solve $(a+b)\bmod p$ by inventing unit-circle Fourier embeddings, do native $S^1$ layers generalize dramatically faster and at lower training fractions (using random discrete token embeddings, no hardcoded circular encodings)? **First result:** faster than ReLU, but not than tuned `cos` or quadratic activations ([details](01_grokking/NOTES.md#5-results-december-2026)). | **First results** |
+| **01** | [`01_grokking/`](01_grokking/) | **Eliminating Grokking in Modular & Group Arithmetic** | Tested whether native $S^1$ layers eliminate grokking on $(a+b)\bmod p$, $(a\cdot b)\bmod p$, and $S_5$ using random discrete embeddings. **Verdict (falsified):** faster than untuned ReLU, but beaten after tuning by `quadratic` and `cos`-only (even activations yield direct bilinear cross-terms without paying the parameter tax of `sin`) and failed 0/3 on non-abelian $S_5$ ([details](01_grokking/NOTES.md#5-results-december-2026)). | **Concluded (negative)** |
 | **02** | `02_phase_collapse/` *(planned)* | **Deep $S^1$ Trainability, Initialization & Fast Kuramoto Alternatives** | Can variance/frequency-preserving init + **Toroidal Normalization** (controlling Kuramoto order parameter $R$) train 20+ layer feedforward $S^1$ networks without phase collapse or frequency explosion—capturing benefits of iterative Kuramoto networks (AKOrN / KoPE) without ODE overhead? | Planned |
 | **03** | `03_periodic_extrapolation/` *(planned)* | **Out-of-Domain Periodic & Coupled-Oscillator Extrapolation** | Do frequency-controlled $S^1$ stacks extrapolate multi-frequency waves and coupled non-linear oscillators beyond the training horizon better than ReLU, Fourier Features, and SIREN? | Planned |
-| **04** | `04_toroidal_domains/` *(planned)* | **End-to-End Toroidal Networks ($`\mathbb{T}^{d_0} \to \mathbb{T}^{d_L}`$)** | On strictly circular input-to-output tasks (robot-arm inverse kinematics, torsion angles, directional fields), do end-to-end $S^1$ hidden layers outperform $(\cos,\sin)$-encoded ReLU MLPs trained with circular loss $1 - \cos(\hat{\theta} - \theta)$? | Planned |
+| **04** | [`04_toroidal_domains/`](04_toroidal_domains/) | **End-to-End Toroidal Networks ($`\mathbb{T}^{d_0} \to \mathbb{T}^{d_L}`$)** | On strictly circular input-to-output tasks (robotic link kinematics, coupled phase-oscillator flows, and 3D rotation composition), where both $\cos$ and $\sin$ are indispensable, do end-to-end $S^1$ hidden layers outperform parameter-matched circular-I/O Euclidean and single-trig baselines ([plan](04_toroidal_domains/NOTES.md))? | **Active (planning)** |
 | **05** | `05_phase_quantization/` *(planned)* | **Outlier-Free Extreme Phase Quantization (2–4 Bit)** | Because $S^1$ activations live uniformly on $[-\pi, \pi)$ with zero activation outliers by construction, do uniformly quantized discrete-phase networks (4/8/16 roots of unity via STE backprop) retain accuracy far better than low-bit quantized ReLU MLPs? | Planned |
 
 ---
@@ -51,12 +51,15 @@ unit-circle-nn/
 ├── README.md                  # Overarching vision, math, and 5-gap roadmap (this file)
 ├── environment.yml            # Conda environment
 ├── .gitignore                 # Standard Python / PyTorch ignores
-└── 01_grokking/
-    ├── NOTES.md                    # Gap 1 research note, hypotheses, and results
-    ├── grokking_experiments.ipynb  # Full study: six activations, tuning, data sweep, S5
-    ├── grokking_lib.py             # Batched training engine used by the notebook
-    ├── results/                    # Saved CSVs and figures
-    └── s1_grokking_exp.py          # Original minimal ReLU vs. S1 script
+├── papers/                    # Local copies of reference PDFs
+├── 01_grokking/
+│   ├── NOTES.md                    # Gap 1 research note, hypotheses, and negative results
+│   ├── grokking_experiments.ipynb  # Full study: six activations, tuning, data sweep, S5
+│   ├── grokking_lib.py             # Batched training engine used by the notebook
+│   ├── results/                    # Saved CSVs and figures
+│   └── s1_grokking_exp.py          # Original minimal ReLU vs. S1 script
+└── 04_toroidal_domains/
+    └── NOTES.md                    # Gap 4 plan: end-to-end toroidal networks on T^d -> T^m
 ```
 
 ---
