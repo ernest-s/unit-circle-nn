@@ -1,29 +1,44 @@
 # Gap 06 Research Plan: Activation Spectral Bias and the $`2^L`$ Harmonic Crossover (Quadratic vs. Cosine on Circular Inputs)
 
 **Project Type:** Independent Classical ML Side Project  
-**Status:** Active (Planning)  
+**Status:** Active (Planning, revised after review and a one-seed pilot)  
 **Date:** December 2026
 
 ---
 
 ## 1. Motivation: Explaining the Gap 01 & Gap 04 Crossover
 
-Across [`01_grokking/`](../01_grokking/NOTES.md) and [`04_toroidal_domains/`](../04_toroidal_domains/NOTES.md), native unit-circle ($S^1$) layers lost consistently to two simpler parameter-matched baselines—**but a different baseline won on each task**:
+Across [`01_grokking/`](../01_grokking/NOTES.md) and [`04_toroidal_domains/`](../04_toroidal_domains/NOTES.md), the best model was always one of two simpler parameter-matched baselines, not a unit-circle ($S^1$) model—**but a different baseline won on each Gap 04 task**:
 
 * **Gap 01 (Modular addition & $S_5$):** `quadratic` (300 steps on `add`, 800 on $S_5$) and `cos` (350 steps on `add`) beat `sin` (1,150 steps), `ReLU`, and both $S^1$ models.
-* **Gap 04, Task 1 (4-link planar arm, $L = 2$):** `quad_circ` crushed `cos_rand` by **~20×** ($0.13^\circ$ vs. $2.49^\circ$ at 3,000 steps; $0.08^\circ$ vs. $0.76^\circ$ at 9,000 steps).
+* **Gap 04, Task 1 (4-link planar arm, $L = 2$):** `quad_circ` beat `cos_rand` by about **20×** at 3,000 steps ($0.13^\circ$ vs. $2.49^\circ$) and about **10×** at 9,000 steps ($0.08^\circ$ vs. $0.76^\circ$).
 * **Gap 04, Task 2 (8-oscillator Kuramoto flow, $L = 2$, $T = 1.0$):** `cos_rand` beat `quad_circ` cleanly on all 5 seeds ($4.53^\circ$ vs. $7.39^\circ$ at 3,000 steps; $4.51^\circ$ vs. $6.41^\circ$ at 9,000 steps).
 
 ### Proposed Mathematical Mechanism: The $`2^L`$ Harmonic Ceiling
 When inputs are encoded on the circle as $`x = [\cos\boldsymbol{\theta}, \sin\boldsymbol{\theta}]`$, every input feature has Fourier frequency $1$ (degree $1$ in $`e^{\pm i\theta_k}`$):
 1. **Pure quadratic layers (`Linear -> x^2`, no LayerNorm)** of depth $L$ compute **exact trigonometric polynomials of total harmonic order $`M \le 2^L`$** ($`M \le 4`$ at $L = 2$; $`M \le 8`$ at $L = 3$).
-   * On the 4-link arm, $`\sin(\theta_1 + \theta_2 + \theta_3 + \theta_4)`$ is an **exact degree-4 polynomial** in $`(\cos\theta_k, \sin\theta_k)`$, sitting right inside a 2-layer quadratic network's exact function class—explaining its low error and low variance.
-   * Adding `LayerNorm` before `x^2` (`quad_ln`, as in Gap 04) divides by $`\sqrt{\mathrm{Var}(a) + \epsilon}`$, breaking exact finite-degree truncation slightly, *but* leaves the network's dominant inductive bias concentrated below degree $`2^L`$.
+   * On the 4-link arm, $`\sin(\theta_1 + \theta_2 + \theta_3 + \theta_4)`$ is an **exact degree-4 polynomial** in $`(\cos\theta_k, \sin\theta_k)`$, inside a 2-layer quadratic network's exact function class. This may explain its low error and low variance.
+   * Adding `LayerNorm` before `x^2` (`quad_ln`, as in Gap 04) divides by $`\sqrt{\mathrm{Var}(a) + \epsilon}`$, which is not a polynomial operation. `quad_ln` therefore has **no hard ceiling**. Whether it still favors orders up to $`2^L`$ is an empirical question.
 2. **Untied cosine layers (`cos_rand`: `Linear -> cos(Wx + b)`)** generate **all harmonic orders $`m = 1, 2, 3, \dots`$ in a single layer** via Jacobi–Anger / Bessel expansions ($`\cos(w\sin\theta) = J_0(w) + 2\sum_{m \ge 1} J_{2m}(w)\cos(2m\theta)`$).
-   * When target Fourier energy spills past order $`2^L`$ (such as nested sines in a $T = 1.0$ Kuramoto flow), `quad_plain` hits a hard approximation wall and `quad_ln` degrades, allowing `cos_rand` to cross over and dominate.
+   * When target Fourier energy spills past order $`2^L`$ (such as nested sines in a $T = 1.0$ Kuramoto flow), a `quad_plain` network with a **linear readout** hits a hard approximation wall, while `cos_rand` can still improve.
+3. **The normalized 2D readout used for angles (Gap 04 and Experiment 2) also adds higher harmonics**, because it divides by a vector's length. The ceiling is exact only in Experiment 1, so Experiment 2 tests the trend, not the wall.
 
-**Core Research Question:**  
-*On circular inputs $`[\cos\boldsymbol{\theta}, \sin\boldsymbol{\theta}]`$, does target harmonic order $M$ (relative to the polynomial degree ceiling $`2^L`$) cleanly predict the accuracy crossover between quadratic and cosine activations—and how do smooth (`GELU`), piecewise-linear (`ReLU`), and spectral-bias-removing (`Hat`, Hong et al. 2022) activations behave across the same frequency sweep?*
+The degree limit itself is basic algebra, not a finding. The open question is whether it predicts which trained network wins.
+
+**Core Research Question:** On circular inputs $`[\cos\boldsymbol{\theta}, \sin\boldsymbol{\theta}]`$, does target harmonic order $M$, relative to the ceiling $`2^L`$, predict the accuracy crossover between quadratic and cosine activations? If so, how do `GELU`, `ReLU` and `Hat` (Hong et al., 2022) behave across the same sweep?
+
+### What Was Known Before This Plan
+* **Gap 04:** `cos_rand` beats `quad_circ` at $T = 1$, so that result does not count as a prediction here.
+* **Pilot:** one seed (tuning seed `100`), $L = 2$, width 140, $`N_{\text{train}} = 2000`$, 3,000 steps, best of six settings by test error. A test nRMSE of 1 means nothing was learned.
+
+| Order $M$ | `quad_plain` | `cos_rand` |
+| :---: | :---: | :---: |
+| 4 | 0.001 | 0.037 |
+| 5 | 1.00 | 0.26 |
+| 6 | not run | 0.58 |
+| 8 | not run | 1.23 |
+
+At $M = 8$, `cos_rand` memorized the training data (train nRMSE about 0.01) and did worse than predicting the mean. The gate therefore stops at $M = 6$.
 
 ---
 
@@ -34,71 +49,104 @@ When inputs are encoded on the circle as $`x = [\cos\boldsymbol{\theta}, \sin\bo
 3. **Interior-verified tuning on separate seeds:** Adaptive lattice tuning over `lr`, `wd`, and `init_scale` on seeds `100, 101` until `interior == True`; evaluation on fresh seeds `0..4`.
 4. **Hard-ceiling control:** Include **both** `quad_plain` (no LayerNorm — provably zero expressivity above $`M = 2^L`$) and `quad_ln` (with LayerNorm — matches Gap 04) to separate strict algebraic truncation from LayerNorm smoothing.
 5. **Trivial references:** Report constant-mean (Exp. 1) and no-change $`\hat{\boldsymbol{\theta}}(T) = \boldsymbol{\theta}(0)`$ (Exp. 2) baselines alongside every sweep point.
+6. **Training as in Gap 04:** full-batch AdamW, 3,000 steps with cosine decay, weight decay on weight matrices only, error reported at the final step. Runs that diverge count as infinite error.
 
 ---
 
 ## 3. Experimental Suite
 
 ### Experiment 1 — Controlled Harmonic-Order Sweep on $`\mathbb{T}^4`$ (Clean Mechanism Test)
-Learn scalar target functions of exact total harmonic order $`M \in \lbrace 1, 2, 3, 4, 6, 8, 12 \rbrace`$ on $`\boldsymbol{\theta} \in \mathbb{T}^4`$:
+Learn scalar targets of exact total harmonic order $M$ on $`\boldsymbol{\theta} \in \mathbb{T}^4`$, with a linear readout:
 
 ```math
-f_M(\boldsymbol{\theta}) = \frac{1}{\sqrt{K}}\sum_{r=1}^{K} c_r \cos\!\left(\mathbf{m}_r \cdot \boldsymbol{\theta} + \phi_r\right), \qquad \Vert\mathbf{m}_r\Vert_1 = M
+f_M(\boldsymbol{\theta}) = \sqrt{\frac{2}{K}}\sum_{r=1}^{K} \cos\left(\mathbf{m}_r \cdot \boldsymbol{\theta} + \phi_r\right), \qquad \Vert\mathbf{m}_r\Vert_1 = M
 ```
 
-with fixed $K = 8$ randomly drawn integer frequency vectors $`\mathbf{m}_r \in \mathbb{Z}^4`$ of exact $`\ell_1`$ order $M$, random signs/phases $`\phi_r \sim \mathcal{U}[0, 2\pi)`$, and normalized unit variance $`\mathrm{Var}(f_M) = 1`$.
-* **Run at two depths:** $L = 2$ (polynomial degree ceiling $`2^2 = 4`$) and $L = 3$ (ceiling $`2^3 = 8`$).
-* **Dataset:** $`N_{\text{train}} = 2000`$ uniform samples on $`\mathbb{T}^4`$, $`N_{\text{test}} = 8192`$, evaluated by normalized RMSE (nRMSE; trivial baseline = `1.0`).
-* **Diagnostic:** Compute both train and test nRMSE so approximation limits (high train error for `quad_plain` at $`M > 2^L`$) are separated from generalization/overfitting (low train error, high test error for `cos_rand` at low $M$).
+* **Frequencies:** $K = 8$ integer vectors $`\mathbf{m}_r \in \mathbb{Z}^4`$, all distinct and with no vector the negative of another. Phases are $`\phi_r \sim \mathcal{U}[0, 2\pi)`$. Together with the $`\sqrt{2/K}`$ factor, this gives exactly unit variance.
+* **A new target per seed:** each seed draws its own frequencies, phases and data, shared by all models.
+* **Orders:** $`M \in \lbrace 2, 4, 5, 6 \rbrace`$. ($M = 1$ is impossible with $K = 8$, because only 4 distinct frequencies exist.)
+* **Depth:** $L = 2$, where the ceiling is $`2^2 = 4`$.
+* **Data:** $`N_{\text{train}} = 2000`$ and $`N_{\text{test}} = 8192`$ uniform samples. The error is normalized RMSE (nRMSE), so predicting the mean scores `1.0`.
+* **Diagnostic:** Report train and test nRMSE. Trigonometric polynomials of order up to 4 on $`\mathbb{T}^4`$ have only 321 free coefficients, so at $L = 2$ `quad_plain` cannot memorize 2,000 examples, and high *training* error at $M > 4$ also shows the ceiling.
 
-### Experiment 2 — Kuramoto-Sakaguchi Flow-Time Sweep on $`\mathbb{T}^8`$ (Real Task Validation)
-Reuse the exact frozen 8-oscillator system from [`04_toroidal_domains/`](../04_toroidal_domains/NOTES.md) and sweep integration time:
+**Deeper networks (only after the gate):** at $L = 3$ the ceiling is $`2^3 = 8`$, but order-8 polynomials have 3,649 coefficients. `quad_plain` could then memorize 2,000 examples, so only test error is informative. High orders are also hard for every model to learn. First find, on tuning seeds, a data size at which `cos_rand` reaches a test nRMSE below 0.5 at $M = 9$. If none is practical, drop H3.
 
-```math
-T \in \lbrace 0.10,\ 0.25,\ 0.50,\ 1.00,\ 2.00 \rbrace
-```
+### Experiment 2 — Kuramoto-Sakaguchi Flow-Time Sweep on $`\mathbb{T}^8`$ (Trend Test on a Real Task)
+Reuse the exact frozen 8-oscillator system from [`04_toroidal_domains/`](../04_toroidal_domains/NOTES.md) and sweep integration time at depth $L = 2$ ($`N_{\text{train}} = 1000`$, $`N_{\text{test}} = 4096`$).
 
-at fixed depth $L = 2$ ($`N_{\text{train}} = 1000`$, $`N_{\text{test}} = 4096`$).
-* **Spectral energy diagnostic:** Before training any model, estimate each $T$'s Fourier energy fraction lying at harmonic order $`M > 4`$ (via Monte Carlo projection or 1D slice FFTs) to verify that increasing $T$ monotonically pushes energy past the $`2^L = 4`$ boundary.
-* **Prediction:** At $T = 0.10$ (near first-order Euler, where $`\sin(\theta_k - \theta_j + \gamma_{jk})`$ is degree $2$ in $`(\cos\theta, \sin\theta)`$), `quad_ln`/`quad_plain` beats `cos_rand`; as $T$ increases toward $1.00\text{–}2.00$, `cos_rand` crosses over and dominates.
+Longer runs do push energy to higher orders. This was measured on the targets alone, before training any model:
+
+| $T$ | Median movement | Energy above order 2 | Energy above order 4 |
+| :---: | :---: | :---: | :---: |
+| 0.10 | 4° | 0.1% | 0.00% |
+| 0.25 | 9° | 0.7% | 0.02% |
+| 0.50 | 19° | 2.6% | 0.2% |
+| 1.00 | 37° | 7.2% | 1.5% |
+| 2.00 | 66° | 14.2% | 4.7% |
+
+(Average Fourier energy of the output unit vectors along closed paths where all eight inputs turn once, each in a random direction.)
+
+* **Limits of this test:** $T$ also changes how far the angles move and how hard the task is, and the normalized readout has no exact ceiling. This experiment can support the mechanism, but not prove it.
+* **Reuse:** `gelu_circ`, `quad_ln` (called `quad_circ` in Gap 04) and `cos_rand` at $T = 1$ come from Gap 04.
 
 ### Experiment 3 (Optional Follow-Up) — Even vs. Odd Symmetry & Bias Initialization
-Inspired by Gap 01 and **Huang & Li (2025)** (`arXiv:2511.23443`): compare `cos_zero` (small bias near 0, even), `sin_zero` (small bias near 0, odd), and `cos_rand` (uniform phase bias in $[0, 2\pi)$) on $M = 2$ vs. $M = 3$ targets to isolate whether random phase initialization eliminates the even/odd gap observed in Gap 01.
+Inspired by Gap 01 and Huang & Li (2025): compare `cos_zero` (small bias near 0, even), `sin_zero` (small bias near 0, odd), and `cos_rand` (uniform random phases) on $M = 2$ vs. $M = 3$ targets to isolate whether random phase initialization eliminates the even/odd gap observed in Gap 01.
 
 ---
 
 ## 4. Models Compared
 
-| Model | Hidden Layer | Role |
-| :--- | :--- | :--- |
-| `quad_plain` | `Linear -> x^2` | Exact degree-$`2^L`$ polynomial ceiling control |
-| `quad_ln` | `Linear -> LayerNorm -> x^2` | Gap 04 winner on arm (tests how LayerNorm softens the ceiling) |
-| `cos_rand` | `Linear -> cos`, biases $`\sim \mathcal{U}[0, 2\pi)`$ | Periodic activation with arbitrary Bessel harmonics |
-| `gelu_circ` | `Linear -> GELU` | Smooth non-periodic Euclidean baseline |
-| `relu_circ` | `Linear -> ReLU` | Classic low-frequency spectral-bias baseline |
-| `hat_circ` | `Linear -> max(0, 1 - |x|)` | Spectral-bias-removing baseline (Hong et al., 2022) |
+| Model | Hidden Layer | Role | Stage |
+| :--- | :--- | :--- | :---: |
+| **`quad_plain`** | `Linear -> x^2` | Exact degree-$`2^L`$ ceiling | Gate |
+| **`cos_rand`** | `Linear -> cos`, biases $`\sim \mathcal{U}[0, 2\pi)`$ | Periodic, no ceiling | Gate |
+| `quad_ln` | `Linear -> LayerNorm -> x^2` | Gap 04 winner on the arm, no hard ceiling | Gate |
+| `gelu_circ` | `Linear -> GELU` | Smooth non-periodic baseline | Gate |
+| `relu_circ` | `Linear -> ReLU` | Classic low-frequency spectral-bias baseline | Later |
+| `hat_circ` | `Linear -> Hat` | Reduced spectral bias (Hong et al., 2022) | Later |
 
-*(Note on `hat_circ`: Hong et al. (2022) use the compactly supported Hat / triangle B-spline activation $`\max(0, 1 - |x|)`$; tuning `init_scale` is critical so pre-activations populate the active $[-1, 1]$ support.)*
+**Hat definition:** as in Hong et al. (2022), $`\mathrm{Hat}(x) = \max(0, 1 - \vert x - 1 \vert)`$, which is nonzero only between 0 and 2 and peaks at $x = 1$. Units outside that range get no gradient, so tuning `init_scale` matters.
 
 ---
 
 ## 5. Falsifiable Hypotheses & Gate Criteria
 
-"Better" means at least **15% lower error** (median over 5 fresh seeds) and a win on at least **4 of 5 paired seeds**.
+"Better" means at least **15% lower test error** (median over 5 fresh seeds) and a win on at least **4 of 5 paired seeds**. If both medians are below 0.001 nRMSE (Exp. 1) or 0.05° (Exp. 2), count it as a tie, because float32 precision may limit the result.
 
-* **H1 (Low-Order Polynomial Regime, $`M \le 2^L`$):** In Experiment 1 at $L = 2$, `quad_plain` and `quad_ln` are better than `cos_rand`, `gelu_circ`, `relu_circ`, and `hat_circ` for $`M \in \lbrace 2, 4 \rbrace`$.
-* **H2 (Hard Crossover Above $`2^L`$):** In Experiment 1 at $L = 2$, `quad_plain` fails to fit $`M \in \lbrace 6, 8 \rbrace`$ (train nRMSE remains high) and `cos_rand` is better than both `quad_plain` and `quad_ln` for $`M \in \lbrace 6, 8 \rbrace`$.
-* **H3 (Depth-Shifted Crossover):** Increasing depth from $L = 2$ to $L = 3$ shifts `quad_plain`/`quad_ln`'s advantage upward so that quadratic beats `cos_rand` at $M = 6$ (and/or $M = 8$), whereas `cos_rand` still wins at $M = 12$.
-* **H4 (Real-Task Flow-Time Crossover):** In Experiment 2 ($L = 2$), `quad_ln` is better than `cos_rand` at short time $T = 0.10$, while `cos_rand` is better than `quad_ln` at $T \in \lbrace 1.00, 2.00 \rbrace$—reproducing and explaining the Gap 04 Task 1 vs. Task 2 flip within a single dynamical system.
+### Primary (these decide the gate)
+Experiment 1 at $L = 2$, `quad_plain` against `cos_rand`:
+* **P1 (at the ceiling):** `quad_plain` is better at $M = 4$.
+* **P2 (just above it):** `cos_rand` is better at $M = 5$.
+
+**Implementation check:** `quad_plain` must score a test nRMSE of about 1 or higher at $M = 5$ and $M = 6$. A median below 0.95 means there is a bug, so stop and fix it.
+
+### Secondary (reported, but do not decide the gate)
+* **H1:** `quad_plain` is also better than `gelu_circ` at $M = 4$, and better than `cos_rand` at $M = 2$.
+* **H2:** `cos_rand` is also better than `quad_plain` at $M = 6$.
+* **H3 (deeper networks, only if a workable data size is found):** at $L = 3$, `quad_plain` is better than `cos_rand` at $M = 5$ and $M = 8$, while `cos_rand` is better at $M = 9$.
+* **H4 (flow time):** in Experiment 2, `quad_ln` is better than `cos_rand` at $T = 0.10$, and `cos_rand` is better at $T = 2$.
+* **Exploratory, no prediction:** `quad_ln` in Experiment 1, `quad_plain` in Experiment 2, `relu_circ` and `hat_circ`.
+
+### Gate Decision Rule (fixed before any evaluation run)
+
+| P1 | P2 | Conclusion | Next |
+| :---: | :---: | :--- | :--- |
+| Pass | Pass | The ceiling predicts the winner in this setting | Continue to step 4 |
+| Pass | Fail | Quadratic wins below the ceiling, but `cos` cannot use its advantage above it at this data size | Stop and write up as partial |
+| Fail | Pass | The ceiling limits quadratic, but does not make it the best choice below it | Stop and write up as partial |
+| Fail | Fail | Not supported | Stop and write up as negative |
 
 ---
 
 ## 6. Execution Plan
 
-1. **Read Hong et al. (2022) and Choraria et al. (2022) first** (`papers/hong2022_activation_spectral_bias.pdf`, `papers/choraria2022_polynomial_spectral_bias.pdf`) to verify exact Hat-function parameterization/init and confirm no existing figure already tests the `quad` vs. `cos` degree-$`2^L`$ crossover on $\mathbb{T}^d$.
-2. **Build `freq_lib.py` + `test_freq_lib.py`:** Exact harmonic generator $`f_M`$ (unit-tested for exact $\ell_1$ order and unit variance), matched parameter factory for all 6 models, and batched training/tuning engine.
-3. **Run Gate (Experiment 1 at $L = 2$, $`M \in \lbrace 2, 4, 6, 8 \rbrace`$):** Verify H1 & H2 first. Only proceed to $L = 3$ (H3) and Experiment 2 (H4) if the $L = 2$ crossover between $M \le 4$ and $M \ge 6$ is clean.
-4. **Run Experiment 2 (Kuramoto $T$ sweep) & Experiment 3 (even/odd check):** Measure spectral energy above $M = 4$ vs. $T$, plot the crossover curves, and record results honestly under `## 8. Results`.
+1. **Read Hong et al. (2022) and Choraria et al. (2022) first** (`papers/hong2022_activation_spectral_bias.pdf`, `papers/choraria2022_polynomial_spectral_bias.pdf`). Check whether either already compares quadratic and cosine networks across the $`2^L`$ boundary.
+2. **Build `freq_lib.py` + `test_freq_lib.py`:** target generator (tested for exact order, distinct frequencies and unit variance), matched model factory, and the Gap 04 training and tuning engine. Test that `quad_plain` outputs contain no harmonics above $`2^L`$.
+3. **Run the gate:** four models at $`M \in \lbrace 2, 4, 5, 6 \rbrace`$, $L = 2$. About 2 hours on an Apple M1. Apply the decision rule.
+4. **If the gate passes:** run Experiment 2 with the gate models, then add `relu_circ` and `hat_circ` to Experiment 1. About 3 more hours.
+5. **Then, optionally:** the data-size search and H3, and Experiment 3. Fix the details of each before running it.
+
+Results go in this file under `## 8. Results`, whichever way they turn out.
 
 ---
 
