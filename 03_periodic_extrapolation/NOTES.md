@@ -1,7 +1,7 @@
 # Gap 03 Research Plan: Out-of-Domain Periodic & Coupled-Oscillator Extrapolation
 
 **Project Type:** Independent Classical ML Side Project  
-**Status:** Concluded (negative): no network extrapolated, $S^1$ included, so the gate was not run ([results](#8-results)). A follow-up found that wrong frequencies are a large part of the reason ([section 9](#9-follow-up-true-frequency-check))  
+**Status:** Concluded (negative): no network extrapolated, $S^1$ included, so the gate was not run ([results](#8-results)). A follow-up found that wrong frequencies are a large part of the reason ([section 9](#9-follow-up-true-frequency-check)), and a later search showed that much of this was already known ([section 10](#10-literature-search-on-learning-frequencies))  
 **Date:** December 2026
 
 ---
@@ -202,7 +202,7 @@ These criteria apply only if Experiment 2 runs. The feasibility rule is in secti
 ## 6. Execution Plan
 
 1. **Read core prior art:** Read **Ziyin et al. (2020)** (`../papers/ziyin2020_snake_periodic.pdf`, Snake), **Tancik et al. (2020)** (`../papers/tancik2020_fourier_features.pdf`, Fourier Features), **Xu et al. (2021)** (`../papers/xu2021_how_networks_extrapolate.pdf`), and **Sitzmann et al. (2020)** (`../papers/sitzmann2020_siren.pdf`). Verify whether any of them already tests FM waves or coupled Kuramoto trajectory extrapolation with $S^1$ / `s1_res` stacks.
-   * **Only partly done.** The four papers were searched for FM waves and coupled oscillators, and nothing was found. They were not read in full.
+   * **Only partly done.** The four papers were searched for FM waves and coupled oscillators, and nothing was found. They were not read in full. A wider search after the experiments found much closer work ([section 10](#10-literature-search-on-learning-frequencies)). It should have come first.
 2. **Build `extrap_lib.py` + `test_extrap_lib.py`:**
    * Implement Tasks 1A, 1B, and 2 (RK4 Kuramoto-Sakaguchi), all 9 parameter-matched models, and the batched AdamW engine.
    * Unit tests:
@@ -227,6 +227,12 @@ Results go in this file under [`## 8. Results`](#8-results), whichever way they 
 4. **Xu, K., Zhang, M., Li, J., Du, S. S., Kawarabayashi, K.-i., & Jegelka, S. (2021).** *How Neural Networks Extrapolate: From Feedforward to Graph Neural Networks.* **ICLR 2021**. [PDF](../papers/xu2021_how_networks_extrapolate.pdf) · [arXiv:2009.11848](https://arxiv.org/abs/2009.11848)
 5. **Parascandolo, G., Huttunen, H., & Virtanen, T. (2017).** *Taming the waves: sine as activation function in deep neural networks.* **ICLR 2017 submission** (OpenReview).
 6. **Hua, Y., & Sarkar, T. K. (1990).** *Matrix pencil method for estimating parameters of exponentially damped/undamped sinusoids in noise.* **IEEE Trans. Acoustics, Speech, and Signal Processing**, 38(5), 814–824.
+7. **Lange, H., Brunton, S. L., & Kutz, J. N. (2021).** *From Fourier to Koopman: Spectral Methods for Long-term Time Series Prediction.* **JMLR**, 22(41). [PDF](../papers/lange2021_fourier_to_koopman.pdf) · [arXiv:2004.00574](https://arxiv.org/abs/2004.00574)
+8. **Belcák, P., & Wattenhofer, R. (2022).** *Periodic Extrapolative Generalisation in Neural Networks.* [PDF](../papers/belcak2022_periodic_extrapolation.pdf) · [arXiv:2209.10280](https://arxiv.org/abs/2209.10280)
+9. **Hayes, B., Saitis, C., & Fazekas, G. (2022).** *Sinusoidal Frequency Estimation by Gradient Descent.* [PDF](../papers/hayes2022_sinusoidal_frequency_gradient_descent.pdf) · [arXiv:2210.14476](https://arxiv.org/abs/2210.14476)
+10. **Godfrey, L. B., & Gashler, M. S. (2017).** *Neural Decomposition of Time-Series Data for Effective Generalization.* [PDF](../papers/godfrey2017_neural_decomposition.pdf) · [arXiv:1705.09137](https://arxiv.org/abs/1705.09137)
+11. **Gashler, M. S., & Ashmore, S. C. (2014).** *Training Deep Fourier Neural Networks To Fit Time-Series Data.* [PDF](../papers/gashler2014_deep_fourier_networks.pdf) · [arXiv:1405.2262](https://arxiv.org/abs/1405.2262)
+12. **Mallen, A. T., Lange, H., & Kutz, J. N. (2024).** *Deep Probabilistic Koopman: Long-term time-series forecasting under periodic uncertainties.* **International Journal of Forecasting**, 40(3), 859–868. [arXiv:2106.06033](https://arxiv.org/abs/2106.06033)
 
 ---
 
@@ -341,4 +347,33 @@ Code: [`run_true_freq.py`](run_true_freq.py) and [`true_freq_check.ipynb`](true_
 * **This is not an advantage for $S^1$.** Task 1B has the exact form that `s1_res` computes, and the `cos_res` control was not part of this check. On Task 1A, `s1_res` was the worst of the three.
 * **Sanity check:** least squares at the true frequencies solved Task 1A (error below $`10^{-14}`$).
 
-**Next, by the rule:** a literature search before building anything. No further runs are planned.
+**Next, by the rule:** a literature search before building anything. It is in section 10.
+
+---
+
+## 10. Literature Search on Learning Frequencies
+
+*Done in December 2026, after all experiments. It was a web search plus the key sections of the main papers, so it is not a full review. Mallen et al. (2024) was seen only in summary.*
+
+**Verdict:** the problem is well studied, and a published method already does most of what we would have built.
+
+| Question | What the papers report |
+| :--- | :--- |
+| Is a frequency hard to learn by gradient descent? | Yes. Hayes et al. (2022) call it "often impossible", because the error has many local minima. They propose a workaround. |
+| Do networks with periodic activations extrapolate? | Belcák & Wattenhofer (2022) find that they "consistently fail", whether or not the frequencies can be trained. In their noise-free test, `Snake` did better with frozen frequencies than with trainable ones. Recurrent networks did better than both. |
+| Does starting from a Fourier transform help? | Disputed. Gashler & Ashmore (2014) do it. Godfrey & Gashler (2017) argue that it is a poor start and train the frequencies instead. |
+| Can the frequencies and the shape be learned together? | Yes. Lange et al. (2021) feed a few oscillating phases into a neural network, find the frequencies by a global search with a Fourier transform, and refine them by gradient descent. Mallen et al. (2024) extend this to probabilistic forecasts. |
+
+### What This Means for Our Results
+
+* **Already known:** that these networks fail to extrapolate, that gradient descent struggles with frequencies, and that freezing them can help.
+* **Not seen in these papers:** our test with the *true* frequencies, which showed that they are not enough on their own in this setup. This is a small observation, not a new method.
+* **An apparent conflict:** Godfrey & Gashler found that freezing *hurt*. In their example the frozen frequencies were wrong for the signal, while ours were exact, so the two results are compatible.
+
+### What May Still Be Open
+
+**Very short recordings of signals with several frequencies.** The synthetic forecasting test in Lange et al. uses one frequency and at least 80 cycles of data. Task 1B has three frequencies and only about 1 to 6 cycles of each. No paper on that case turned up, with two warnings:
+* It may be impossible rather than unsolved, because so little data may not determine the signal.
+* Signal processing has a large literature on estimating frequencies from short recordings, which this search only touched.
+
+**Possible last test (not planned):** run the method of Lange et al. on Task 1B with the original training window, then with longer ones. If it works once there is enough data, the question is closed.

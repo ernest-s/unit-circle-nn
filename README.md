@@ -37,7 +37,9 @@ Rather than treating $S^1$ neurons as a generic drop-in replacement for every ta
 * **Phasor networks.** Neurons on the unit circle go back at least to Noest (1988) and Aizenberg (2011). Deep Phasor Networks (Olin-Ammentorp & Bazhenov, 2021) and spiking phasor networks (Bybee et al., 2022) train them with backpropagation. Both report lower accuracy than `ReLU`, on Fashion-MNIST and CIFAR-10 respectively. Bybee et al. divide a weighted sum by its length, which is undefined at zero without a threshold. The layers here take $`\cos`$ and $`\sin`$ of a phase instead and avoid that problem.
 * **Fourier Analysis Networks (FAN; Dong et al., 2024).** Their FSNN baseline stacks $`\cos`$ and $`\sin`$ units with shared weights. Apart from bias terms, it is essentially the smooth $S^1$ layer above. It failed to learn in their language-modeling test, and they argue that stacking it spends most weights on frequencies. FAN mixes such pairs with ordinary units instead. We did not test FAN.
 
-What this repository adds is a set of controlled comparisons, above all against plain `cos` at equal parameters. We did not find these exact comparisons in the papers we checked, but the search was not exhaustive.
+* **Learning frequencies (Gap 03).** Belcák & Wattenhofer (2022) had already shown that networks with periodic activations fail to extrapolate, and Lange et al. (2021) had already combined a global frequency search with a neural network. We found these papers only after running our experiments ([search notes](03_periodic_extrapolation/NOTES.md#10-literature-search-on-learning-frequencies)).
+
+What this repository adds is a set of controlled comparisons, above all against plain `cos` at equal parameters. Apart from the Gap 03 overlap above, we did not find these exact comparisons in the papers we checked, but the search was not exhaustive.
 
 ---
 
@@ -58,7 +60,7 @@ What this repository adds is a set of controlled comparisons, above all against 
 
 1. **A simpler activation was at least as good each time, most often plain `cos`.** `cos` did better than $S^1$ on grokking (Gap 01), coupled-oscillator flows (Gap 04) and low-bit quantization (Gap 05), and follows the same infinite-width signal-propagation curve at initialization (Gap 02). One likely reason is width: a tied $`(\cos\Phi, \sin\Phi)`$ pair doubles the outgoing weights, so $S^1$ layers are about 20–30% narrower at equal parameters. We did not isolate this as the cause.
 2. **Rounding on the circle is coarser.** In calculations at 2 and 3 bits, it has about 4× the relative error of `ReLU` or `tanh` with a fitted step, and about 2.5–3× that of `GELU`. In trained networks, $S^1$ at 4 bits was close to the baselines at 3 bits. Fitting the step size already handled most of the `ReLU` and `GELU` outlier problem on Fashion-MNIST (Gap 05).
-3. **No network extrapolated (Gap 03).** $S^1$, `cos` and learnable Fourier features all fit the training window and failed beyond it. The $S^1$ residual network can represent the phase-modulated wave exactly with hand-set weights, but training did not find that solution. In a follow-up, supplying the true frequencies and keeping them fixed cut the error from about 1.1 to between 0.40 and 0.64 on this wave. If training could move them, about half or more of that gain was lost. So wrong frequencies are a large part of the failure, but not all of it.
+3. **No network extrapolated (Gap 03).** $S^1$, `cos` and learnable Fourier features all fit the training window and failed beyond it. The $S^1$ residual network can represent the phase-modulated wave exactly with hand-set weights, but training did not find that solution. In a follow-up, supplying the true frequencies and keeping them fixed cut the error from about 1.1 to between 0.40 and 0.64 on this wave. If training could move them, about half or more of that gain was lost. So wrong frequencies are a large part of the failure, but not all of it. Much of this was already known (see [Prior Work](#prior-work)).
 4. **Not tested:** networks that mix $S^1$ and ordinary units (FAN), networks with iterative synchronization (AKOrN, KoPE), trained networks with 20 or more layers, and large models.
 
 This repository is concluded as a completed empirical audit of static feedforward $S^1$ networks.
@@ -67,10 +69,11 @@ This repository is concluded as a completed empirical audit of static feedforwar
 
 None of these is planned, and each would need a full literature search first.
 
-**Finding and keeping the right frequencies**
+**Forecasting from very short recordings**
+* **What is already solved:** Lange et al. (2021) find the frequencies and learn the signal's shape together, but their synthetic test has one frequency and at least 80 cycles of data.
 * **Why it is interesting:** the [true-frequency check](03_periodic_extrapolation/NOTES.md#9-follow-up-true-frequency-check) in Gap 03 showed that networks extrapolate much better when they start with the right frequencies and cannot change them.
-* **First question to ask:** can the frequencies be estimated from the training window alone, for signals where classical methods fail?
-* **Main obstacles:** probably well studied already, and the right frequencies alone did not fully solve the problem.
+* **First question to ask:** does the method of Lange et al. still work with three frequencies and only 1 to 6 cycles of each? If not, is it because the data cannot determine the signal?
+* **Main obstacles:** the task may be impossible with so little data, and signal processing already has a large literature on short recordings.
 
 **Iterative oscillator networks (AKOrN, KoPE)**
 * **What is different:** units adjust their phases to each other over several steps, instead of computing one fixed phase per layer. AKOrN also uses unit vectors in more than two dimensions. None of our results apply to these networks.
@@ -108,7 +111,7 @@ unit-circle-nn/
 │   ├── test_deep_s1_lib.py         # Checks on initialization, gradients and normalization
 │   └── results/                    # Saved CSVs and figures
 ├── 03_periodic_extrapolation/
-│   ├── NOTES.md                    # Gap 3 plan, negative results, and follow-up
+│   ├── NOTES.md                    # Gap 3 plan, negative results, follow-up, and literature search
 │   ├── feasibility_experiments.ipynb  # Feasibility check: five networks on three tasks
 │   ├── true_freq_check.ipynb       # Follow-up: networks given the true frequencies
 │   ├── extrap_lib.py               # Tasks, models, batched training and classical references
@@ -191,5 +194,11 @@ Open any study notebook (`01_grokking/grokking_experiments.ipynb`, `02_phase_col
   * Poole et al. (2016) — *Exponential expressivity in deep neural networks through transient chaos* (*NeurIPS 2016*) · [PDF](papers/poole2016_transient_chaos.pdf) · [arXiv](https://arxiv.org/abs/1606.05340)
   * Schoenholz et al. (2017) — *Deep Information Propagation* (*ICLR 2017*) · [PDF](papers/schoenholz2017_deep_information_propagation.pdf) · [arXiv](https://arxiv.org/abs/1611.01232)
   * Ziyin, Hartwig, & Ueda (2020) — *Neural Networks Fail to Learn Periodic Functions and How to Fix It* (*NeurIPS 2020*) · [PDF](papers/ziyin2020_snake_periodic.pdf) · [arXiv](https://arxiv.org/abs/2006.08195)
+  * Gashler & Ashmore (2014) — *Training Deep Fourier Neural Networks To Fit Time-Series Data* · [PDF](papers/gashler2014_deep_fourier_networks.pdf) · [arXiv](https://arxiv.org/abs/1405.2262)
+  * Godfrey & Gashler (2017) — *Neural Decomposition of Time-Series Data for Effective Generalization* · [PDF](papers/godfrey2017_neural_decomposition.pdf) · [arXiv](https://arxiv.org/abs/1705.09137)
+  * Lange, Brunton, & Kutz (2021) — *From Fourier to Koopman: Spectral Methods for Long-term Time Series Prediction* (*JMLR*) · [PDF](papers/lange2021_fourier_to_koopman.pdf) · [arXiv](https://arxiv.org/abs/2004.00574)
+  * Belcák & Wattenhofer (2022) — *Periodic Extrapolative Generalisation in Neural Networks* · [PDF](papers/belcak2022_periodic_extrapolation.pdf) · [arXiv](https://arxiv.org/abs/2209.10280)
+  * Hayes, Saitis, & Fazekas (2022) — *Sinusoidal Frequency Estimation by Gradient Descent* · [PDF](papers/hayes2022_sinusoidal_frequency_gradient_descent.pdf) · [arXiv](https://arxiv.org/abs/2210.14476)
+  * Mallen, Lange, & Kutz (2024) — *Deep Probabilistic Koopman: Long-term time-series forecasting under periodic uncertainties* (*International Journal of Forecasting*) · [arXiv](https://arxiv.org/abs/2106.06033)
   * Tancik et al. (2020) — *Fourier Features Let Networks Learn High Frequency Functions in Low Dimensional Domains* (*NeurIPS 2020*) · [PDF](papers/tancik2020_fourier_features.pdf) · [arXiv](https://arxiv.org/abs/2006.10739)
   * Xu et al. (2021) — *How Neural Networks Extrapolate: From Feedforward to Graph Neural Networks* (*ICLR 2021*) · [PDF](papers/xu2021_how_networks_extrapolate.pdf) · [arXiv](https://arxiv.org/abs/2009.11848)
