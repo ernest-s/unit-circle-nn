@@ -85,7 +85,9 @@ The original gate would probably have ended with every model failing, so a feasi
 **Question:** can any network extrapolate these signals after a fuller search than the pilot?
 
 * **Models:** `s1_res`, `cos_res`, `s1_stack`, `cos_rand` and `lff_relu`, on Tasks 1A, 1B and 2, without noise.
-* **Search:** 24 settings per model: `lr` in {0.001, 0.004}, `w0` in {0.5, 1, 2.5}, `init_scale` in {0.3, 1}, `wd` in {0, 0.1}. 4,000 steps, on four new signals (seeds `200..203`).
+* **Search:** 24 settings per model: `lr` in {0.001, 0.004}, `w0` in {0.5, 1, 2.5}, `init_scale` in {0.3, 1}, `wd` in {0.1, 1}. 4,000 steps, on four new signals (seeds `200..203`).
+* **Why `wd` = 1:** the pilot used no weight decay. The networks may have fitted the training window with large, cancelling combinations of wrong frequencies, which weight decay penalizes. This is a guess, not something the pilot showed. At `lr` = 0.001, `wd` = 0.1 shrinks weights by only about 18% over a full run, while `wd` = 1 shrinks them by about 86%, so 0.1 stands in for "almost none".
+* **Residual gate:** `g` starts at 1 in `s1_res` and `cos_res`, and `init_scale` applies to $A$ and $B$, as in the pilot.
 * **Selection:** the setting with the lowest median near-future error. The far-future error of that setting is the result.
 * **These seeds are not used again.** The gate, if it runs, tunes on `100, 101` and evaluates on `0..4`.
 * **Time:** estimated from the pilot, which took 43 to 107 seconds for 48 runs when the laptop was awake. Run under `caffeinate`.
@@ -95,8 +97,13 @@ The original gate would probably have ended with every model failing, so a feasi
 | Result | Next |
 | :--- | :--- |
 | Task 1B or Task 2 is feasible | Run the gate (Experiment 2) on the feasible primary tasks, plus Task 1A as a reference |
-| Only Task 1A is feasible | Stop. $S^1$ has no expected advantage there, and a classical method already solves it |
-| No task is feasible | Stop and write up as negative: none of these networks extrapolates, $S^1$ included |
+| Only Task 1A is feasible | Run the small-network check. If nothing changes, stop. $S^1$ has no expected advantage there, and a classical method already solves it |
+| No task is feasible | Run the small-network check. If nothing changes, stop and write up as negative: none of these networks extrapolates, $S^1$ included |
+
+**Small-network check (only if neither primary task is feasible).** The main networks have about 19,000 parameters for 400 training points, so they may fail because they are too large. Repeat Tasks 1B and 2 with about 1,300 parameters (on Task 1B, scalar width 24 and $S^1$ width 17), using the same models, settings, seeds and feasibility rule.
+* **If a primary task becomes feasible,** the gate runs on it at the small size.
+* **If not,** the conclusion covers both sizes.
+* This is a second chance for every model, not only $S^1$, and the write-up will say so. Time it before launching.
 
 ### Experiment 2 (Only if Feasible): The Gate
 Full tuning and all nine models on the feasible tasks, with the criteria in section 5. Time it before launching. The tasks are defined below and are the same in both experiments.
@@ -203,7 +210,7 @@ These criteria apply only if Experiment 2 runs. The feasibility rule is in secti
      * Verify that `s1_res` can represent Task 1B exactly with hand-set weights, and that matrix pencil recovers Task 1A without noise.
      * Verify `s1_res` uses every weight parameter cleanly (no redundant tiled inputs) and all 9 models match parameter counts within 2%.
      * Verify tuning uses **only** the near-future validation window and never reads the far-future test window.
-3. **Run Experiment 1 (feasibility, about 1 hour)** and apply its decision table. Save raw results to `results/` and summarize them in `feasibility_experiments.ipynb`.
+3. **Run Experiment 1 (feasibility, about 1 hour)** and apply its decision table, including the small-network check if needed. Save raw results to `results/` and summarize them in `feasibility_experiments.ipynb`.
 4. **Only if a primary task is feasible, run the gate:** tune on seeds `100, 101` until the best setting is inside the grid, evaluate on seeds `0..4`, and apply the decision rule without moving the goalposts.
 5. **Only if the gate passes, run Experiment 3** (long horizons, noise, autoregressive rollout).
 

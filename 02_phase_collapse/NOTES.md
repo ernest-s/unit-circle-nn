@@ -83,6 +83,7 @@ Takes a few minutes. It repeats the pilot with new random initializations, more 
 
 * **Sweep:** depth 1 to 32, $`\sigma_w \in \lbrace 0.8, 1.1, \sqrt{2}, 1.8, 2.5 \rbrace`$, widths 64, 128, 256 and 512, for `s1` and `cos`, on 64 Fashion-MNIST validation images scaled to equal norm. 50 initializations per setting, with seeds not used in the pilot.
 * **Parameter-matched comparison:** `s1` at width 94 against `cos` at width 128, at 20 layers.
+* **Definition of $`c^{(\ell)}`$:** the cosine similarity between the layer's *outputs* for two inputs, for both models, as in the pilot. For `s1` this equals the mean of $`\cos(a_j - a'_j)`$. For `cos` the two agree only on average over the random bias, so that phase version is saved as well.
 * **Measured:** $`c^{(\ell)}`$, $`R^{(\ell)}`$, and the gradient norm at layer 1 divided by that at the last layer (median and spread of its log).
 * **Normalization check:** `LayerNorm` before and after the random bias, and `ToroidalNorm` centering, to confirm the pilot.
 
