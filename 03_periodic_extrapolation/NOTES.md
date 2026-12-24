@@ -1,7 +1,7 @@
 # Gap 03 Research Plan: Out-of-Domain Periodic & Coupled-Oscillator Extrapolation
 
 **Project Type:** Independent Classical ML Side Project  
-**Status:** Planned (revised after review): feasibility check first, gate only if it passes  
+**Status:** Concluded (negative): no network extrapolated, $S^1$ included, so the gate was not run ([results](#8-results))  
 **Date:** December 2026
 
 ---
@@ -201,7 +201,8 @@ These criteria apply only if Experiment 2 runs. The feasibility rule is in secti
 
 ## 6. Execution Plan
 
-1. **Read core prior art first:** Read **Ziyin et al. (2020)** (`../papers/ziyin2020_snake_periodic.pdf`, Snake), **Tancik et al. (2020)** (`../papers/tancik2020_fourier_features.pdf`, Fourier Features), **Xu et al. (2021)** (`../papers/xu2021_how_networks_extrapolate.pdf`), and **Sitzmann et al. (2020)** (`../papers/sitzmann2020_siren.pdf`). Verify whether any of them already tests FM waves or coupled Kuramoto trajectory extrapolation with $S^1$ / `s1_res` stacks.
+1. **Read core prior art:** Read **Ziyin et al. (2020)** (`../papers/ziyin2020_snake_periodic.pdf`, Snake), **Tancik et al. (2020)** (`../papers/tancik2020_fourier_features.pdf`, Fourier Features), **Xu et al. (2021)** (`../papers/xu2021_how_networks_extrapolate.pdf`), and **Sitzmann et al. (2020)** (`../papers/sitzmann2020_siren.pdf`). Verify whether any of them already tests FM waves or coupled Kuramoto trajectory extrapolation with $S^1$ / `s1_res` stacks.
+   * **Only partly done.** The four papers were searched for FM waves and coupled oscillators, and nothing was found. They were not read in full.
 2. **Build `extrap_lib.py` + `test_extrap_lib.py`:**
    * Implement Tasks 1A, 1B, and 2 (RK4 Kuramoto-Sakaguchi), all 9 parameter-matched models, and the batched AdamW engine.
    * Unit tests:
@@ -231,4 +232,52 @@ Results go in this file under [`## 8. Results`](#8-results), whichever way they 
 
 ## 8. Results
 
-*Pending. Only the pilot in section 1 has been run.*
+**Verdict: not feasible, so the gate was not run.** None of the five networks extrapolated any of the three tasks after a fuller search, and smaller networks did no better. By the rule in section 3, the study stops here. $S^1$ networks fail like all the others, so this is not evidence that they are worse than `cos` or Fourier features at this.
+
+Code: [`run_feasibility.py`](run_feasibility.py) and [`feasibility_experiments.ipynb`](feasibility_experiments.ipynb). 2,400 training runs, none of which diverged.
+
+### Main Networks (About 19,000 Parameters)
+
+Median over four signals, using the setting with the lowest near-future error. For Tasks 1A and 1B, 1.0 means no better than predicting the mean, and feasible means below 0.50. For Task 2, guessing gives 90 degrees, and feasible means below 45.
+
+| Model | 1A: training | 1A: far future | 1B: training | 1B: far future | 2: training | 2: far future |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`s1_res`** | 0.001 | 1.07 | 0.000 | 1.05 | 0.01° | 88° |
+| `cos_res` | 0.002 | 1.05 | 0.001 | 1.02 | 0.01° | 84° |
+| `s1_stack` | 0.002 | 1.01 | 0.003 | 1.02 | 0.05° | 85° |
+| `cos_rand` | 0.002 | 1.14 | 0.003 | 1.05 | 0.03° | 91° |
+| `lff_relu` | 0.001 | 1.07 | 0.004 | 1.02 | 0.04° | 82° |
+| *Classical reference* | 0.000 | **0.000** | 0.363 | 1.25 | 12° | 66° |
+
+The reference is matrix pencil for Tasks 1A and 1B, and straight-line phases for Task 2.
+
+### Small Networks (About 1,300 to 1,500 Parameters)
+
+The second chance planned in section 3, for the two primary tasks.
+
+| Model | 1B: far future | 2: far future |
+| :--- | :---: | :---: |
+| **`s1_res`** | 1.16 | 88° |
+| `cos_res` | 1.13 | 85° |
+| `s1_stack` | 1.29 | 65° |
+| `cos_rand` | 1.37 | 89° |
+| `lff_relu` | 1.10 | 93° |
+
+![Example extrapolation and far-future errors](results/feasibility.png)
+
+### What We Learned
+
+* **Fitting is easy and extrapolating is not.** Errors on unseen points *inside* the training window were as low as on the training points. The failure starts outside the window.
+* **Tuning on the near future was not the obstacle.** Even picking the setting with the best far-future error, which would be cheating, no network got below 0.96 on the wave tasks or 63 degrees on Task 2.
+* **Weight decay and network size did not help.** This counts against the idea that the pilot failed only because of missing weight decay or large networks. Why the networks fail was not tested further.
+* **A small `s1_stack` came closest,** at 65 degrees on Task 2. That is barely better than straight lines (66) and far from the limit of 45, with single signals ranging from 20 to 101 degrees. It is the best of ten small results, so it is not evidence of an advantage.
+* **The right classical method solves Task 1A exactly.** The signal is predictable from these 400 points. The networks just do not find the frequencies.
+* **Tasks 1B and 2 may be hard for any general method,** since the references fail there too. For Task 1B, the exact formula is within reach of `s1_res` (checked in a unit test with hand-set weights), but training did not find it.
+
+### Limits
+
+* **One training recipe:** full-batch AdamW, 4,000 steps, 400 noise-free points, and only a few cycles of each signal. Better frequency initialization or longer training might change the outcome.
+* **24 settings and four signals per model.** Many best settings were at the edge of the grid (the highest `lr` or `wd`), so tuning was not exhaustive. The original gate would have searched further.
+* **`siren`, `snake`, `rff_relu` and `relu` were not run,** because they belonged to the gate.
+
+**Effect on Gap 02:** no advantage for $S^1$ was found, so its 20-layer training gate is not pursued.

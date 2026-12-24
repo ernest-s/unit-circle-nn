@@ -1,7 +1,7 @@
 # Gap 02 Research Plan: Deep $S^1$ Trainability, Critical Initialization & Signal Propagation
 
 **Project Type:** Independent Classical ML Side Project  
-**Status:** Planned (revised after review): initialization study first, 20-layer training gate deferred  
+**Status:** Initialization study done: the theory holds, and `cos` shares it ([results](#8-results)). The 20-layer training gate was not pursued, because Gap 03 found no advantage for $S^1$  
 **Date:** December 2026
 
 ---
@@ -87,7 +87,7 @@ Takes a few minutes. It repeats the pilot with new random initializations, more 
 * **Measured:** $`c^{(\ell)}`$, $`R^{(\ell)}`$, and the gradient norm at layer 1 divided by that at the last layer (median and spread of its log).
 * **Normalization check:** `LayerNorm` before and after the random bias, and `ToroidalNorm` centering, to confirm the pilot.
 
-### Experiment 2 (Deferred): 20-Layer Training Gate on Fashion-MNIST
+### Experiment 2 (Not Pursued): 20-Layer Training Gate on Fashion-MNIST
 **Runs only if Gap 03 finds an advantage for $S^1$.** Without one, there is little reason to make $S^1$ networks deep, and the theory above predicts no advantage over `cos`.
 
 * **Training:** same split and optimizer as Gap 05 (55k / 5k / 10k, AdamW with cosine decay, 25 epochs, batch size 256). Diverged runs count as 10% accuracy.
@@ -155,7 +155,8 @@ T4 alone is not a practical advantage. That would need Experiment 2.
 
 ## 6. Execution Plan
 
-1. **Read prior art first:** Poole et al. (2016), Schoenholz et al. (2017), Sitzmann et al. (2020, initialization sections) and Parascandolo et al. (2017). Also check work on random Fourier features (Rahimi & Recht, 2007) and deep kernels (Duvenaud et al., 2014): the correlation map is a Gaussian kernel applied repeatedly, so it may already be known. Do not claim it as new before checking.
+1. **Read prior art:** Poole et al. (2016), Schoenholz et al. (2017), Sitzmann et al. (2020, initialization sections) and Parascandolo et al. (2017). Also check work on random Fourier features (Rahimi & Recht, 2007) and deep kernels (Duvenaud et al., 2014): the correlation map is a Gaussian kernel applied repeatedly, so it may already be known. Do not claim it as new before checking.
+   * **Only partly done.** The Poole, Schoenholz and SIREN papers were searched for the map, and it was not found in this form. They were not read in full, and the other three were not checked. No claim of novelty is made.
 2. **Build `deep_s1_lib.py` and `test_deep_s1_lib.py`,** with these tests:
    * weight variance, and unit norm of every $S^1$ output;
    * parameter counts within 1%;
@@ -183,4 +184,38 @@ Results go in this file under [`## 8. Results`](#8-results), whichever way they 
 
 ## 8. Results
 
-*Pending. Only the pilot in section 1 has been run.*
+**Experiment 1: T1, T2 and T3 hold, and T4 holds weakly.** The mean-field theory describes deep $S^1$ networks well at initialization, but it describes plain `cos` networks equally well. It gives no reason to expect a deep $S^1$ network to win. No network was trained.
+
+Code: [`run_init.py`](run_init.py) and [`init_experiments.ipynb`](init_experiments.ipynb). 50 random networks per setting.
+
+| Check | Limit | Result | Holds? |
+| :--- | :--- | :--- | :---: |
+| **T1:** error of the correlation map for `s1` | at most 0.03 | at most 0.012 at every width and weight scale | Yes |
+| **T2:** gradient ratio of critical `s1` over 20 layers | 0.2 to 5 | 1.00 (from 0.65 to 1.58 across networks) | Yes |
+| **T3:** largest difference in $c$ between `s1` and `cos` | at most 0.03 | 0.017 | Yes |
+| **T4:** gradients vary less for `s1` than for `cos` | smaller spread | smaller in all 5 comparisons, clearly in only 2 | Weakly |
+
+![Similarity between inputs by depth, theory and simulation](results/init.png)
+
+* **The map works for `cos` as well.** Its error is up to about three times that of `s1` and reaches 0.031 at the smallest width (64, at $`\sigma_w = 1.8`$).
+* **T4 in numbers:** at equal parameters, the spread of the log gradient ratio is 0.17 for `s1` and 0.19 for `cos`. The 95% interval for the ratio of the two is 0.64 to 1.14, so there may be no difference. At equal width, the interval excludes 1 only at widths 128 and 512. The pilot had suggested a larger effect.
+
+### Normalization, at Equal Parameters and 20 Layers
+
+| Network | $c$ at layer 20 | $R$ at layer 20 | Gradient ratio (median) |
+| :--- | :---: | :---: | :---: |
+| `s1`, critical | 0.921 | 0.084 | 1.00 |
+| `s1`, PyTorch default | 1.000 | 0.104 | 3.9e-8 |
+| `s1`, `LayerNorm` before the bias | 0.922 | 0.077 | 1.02 |
+| `s1`, `LayerNorm` after the bias | 1.000 | 0.584 | 8.4e-7 |
+| `s1`, `ToroidalNorm` centering | 0.171 | 0.087 | 4.4e3 |
+
+This confirms the pilot: $R$ does not detect collapse, centering destabilizes the network, and `LayerNorm` must come before the random bias. `cos` behaves the same way in every row.
+
+### Notes and Limits
+
+* **A first run on the Mac's GPU was discarded.** Repeating the same seeds gave different gradients, and 64 of 2,900 gradient ratios were missing. In that run T4 failed at width 512. All results here come from the CPU, where repeated runs are identical. The training code of Gaps 03 and 05 was checked for the same fault, and its GPU gradients were repeatable and matched the CPU.
+* **This was a confirmation, not a blind test,** because the pilot had already suggested the outcome.
+* **Initialization only.** Training changes the weights, so this says nothing about final accuracy.
+
+**Experiment 2 (20-layer training) is not pursued.** It depended on Gap 03 finding an advantage for $S^1$, and [it did not](../03_periodic_extrapolation/NOTES.md#8-results). Whether deep $S^1$ networks beat other deep networks after training therefore remains untested.

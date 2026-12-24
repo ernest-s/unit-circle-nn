@@ -37,8 +37,8 @@ Rather than treating $S^1$ neurons as a generic drop-in replacement for every ta
 | # | Folder | Research Question | Core Hypothesis & Baselines | Status |
 | :---: | :--- | :--- | :--- | :---: |
 | **01** | [`01_grokking/`](01_grokking/) | **Eliminating Grokking in Modular & Group Arithmetic** | Tested whether native $S^1$ layers eliminate grokking on $(a+b)\bmod p$, $(a\cdot b)\bmod p$, and $S_5$ using random discrete embeddings. **Verdict:** grokking is shortened, not eliminated. `S1-Trig` beats even tuned ReLU on addition (about 2x sooner), but tuned `quadratic` and `cos` do better, and both $S^1$ models solved 0/3 seeds on $S_5$ within 6,000 steps ([details](01_grokking/NOTES.md#5-results-december-2026)). | **Concluded (negative)** |
-| **02** | [`02_phase_collapse/`](02_phase_collapse/) | **Deep $S^1$ Signal Propagation & Initialization** | Does mean-field theory predict when deep $S^1$ networks collapse or become chaotic, and does $S^1$ differ from plain `cos`, which follows the same theory? An initialization study comes first. Training 20-layer networks is deferred unless Gap 03 finds an advantage for $S^1$ ([plan](02_phase_collapse/NOTES.md)). | **Planned (initialization study first)** |
-| **03** | [`03_periodic_extrapolation/`](03_periodic_extrapolation/) | **Out-of-Domain Periodic & Coupled-Oscillator Extrapolation** | Can any network continue sums of waves, phase-modulated (FM) waves or coupled-oscillator trajectories beyond the training window? If so, does an $S^1$ residual network beat `SIREN`, `cos`, `Snake`, learnable Fourier features, and the same residual with cosine only ([plan](03_periodic_extrapolation/NOTES.md))? In a small pilot, no network extrapolated. | **Planned (feasibility check first)** |
+| **02** | [`02_phase_collapse/`](02_phase_collapse/) | **Deep $S^1$ Signal Propagation & Initialization** | Does mean-field theory predict when deep $S^1$ networks collapse or become chaotic, and does $S^1$ differ from plain `cos`? **Verdict:** the theory works at initialization, but `cos` follows the same curve, so it gives no reason to expect an advantage. Training 20-layer networks was not pursued, because Gap 03 found no advantage for $S^1$ ([details](02_phase_collapse/NOTES.md#8-results)). | **Concluded (theory confirmed, no advantage; training not tested)** |
+| **03** | [`03_periodic_extrapolation/`](03_periodic_extrapolation/) | **Out-of-Domain Periodic & Coupled-Oscillator Extrapolation** | Can any network continue sums of waves, phase-modulated (FM) waves or coupled-oscillator trajectories beyond the training window, and does $S^1$ do it best? **Verdict:** none could. $S^1$, `cos` and learnable Fourier features all fit the training window and failed beyond it, so the comparison was not run. A classical frequency-estimation method solved the sum of waves almost exactly ([details](03_periodic_extrapolation/NOTES.md#8-results)). | **Concluded (negative)** |
 | **04** | [`04_toroidal_domains/`](04_toroidal_domains/) | **End-to-End Toroidal Networks ($`\mathbb{T}^{d_0} \to \mathbb{T}^{d_L}`$)** | When inputs and outputs are angles (robot-arm kinematics, coupled phase-oscillator flows), do tied `cos`/`sin` pairs or a winding-preserving residual outperform parameter-matched baselines? **Verdict:** no. The residual beat GELU networks on the oscillators, but lost to a quadratic network on the arm and to a plain `cos` network on the oscillators ([details](04_toroidal_domains/NOTES.md#8-results)). | **Concluded (negative)** |
 | **05** | [`05_phase_quantization/`](05_phase_quantization/) | **Low-Bit Phase Quantization (2–4 Bit)** | $S^1$ activations need no clipping range, because phases wrap around the circle. Does rounding them to 4, 8 or 16 points keep more accuracy than fairly quantized `ReLU`, `GELU`, `tanh` and `cos` networks of the same size? **Verdict:** no. On Fashion-MNIST it lost to all five baselines on every seed, both when rounded to 3 bits after training and when trained at 2 bits. Outliers did occur in `ReLU`, but fitting the step size handled them ([details](05_phase_quantization/NOTES.md#8-results)). | **Concluded (negative)** |
 | **06** | [`06_activation_frequency/`](06_activation_frequency/) | **Activation Spectral Bias & the $`2^L`$ Harmonic Crossover** | Emerged from Gaps 01 & 04: on circular inputs $`[\cos\boldsymbol{\theta}, \sin\boldsymbol{\theta}]`$, does target harmonic order $M$ relative to the polynomial ceiling $`2^L`$ predict the exact crossover between `quadratic` and `cos_rand` (against `GELU`, `ReLU`, and `Hat`)? **Verdict:** only partly. On synthetic targets at $L = 2$, a plain quadratic network beats `cos` at order 4 and loses at order 5, as predicted (though `GELU` also beats `cos` up to order 5, and `Hat` matches `ReLU` on test error). On the Gap 04 oscillator flow, `cos` is ahead at every flow time, even where almost all the energy is below the ceiling ([details](06_activation_frequency/NOTES.md#8-results)). | **Mixed (gate passed, flow test failed)** |
@@ -60,9 +60,19 @@ unit-circle-nn/
 │   ├── results/                    # Saved CSVs and figures
 │   └── s1_grokking_exp.py          # Original minimal ReLU vs. S1 script
 ├── 02_phase_collapse/
-│   └── NOTES.md                    # Gap 2 theory, pilot results, and plan
+│   ├── NOTES.md                    # Gap 2 theory, plan, and results
+│   ├── init_experiments.ipynb      # Initialization study: S1 and cos networks up to 32 layers
+│   ├── deep_s1_lib.py              # Random deep networks and their measurements
+│   ├── run_init.py                 # Runs the study and saves results
+│   ├── test_deep_s1_lib.py         # Checks on initialization, gradients and normalization
+│   └── results/                    # Saved CSVs and figures
 ├── 03_periodic_extrapolation/
-│   └── NOTES.md                    # Gap 3 pilot results, tasks, and plan
+│   ├── NOTES.md                    # Gap 3 plan, decision rule, and negative results
+│   ├── feasibility_experiments.ipynb  # Feasibility check: five networks on three tasks
+│   ├── extrap_lib.py               # Tasks, models, batched training and classical references
+│   ├── run_feasibility.py          # Runs the check and saves results
+│   ├── test_extrap_lib.py          # Checks on tasks, models and training
+│   └── results/                    # Saved CSVs, predictions and figures
 ├── 04_toroidal_domains/
 │   ├── NOTES.md                    # Gap 4 plan, decision rule, and negative results
 │   ├── gate_experiments.ipynb      # Gate study: six models on two angle-to-angle tasks
@@ -101,7 +111,7 @@ conda activate unit-circle-nn
 jupyter lab
 ```
 
-Open any study notebook (`01_grokking/grokking_experiments.ipynb`, `04_toroidal_domains/gate_experiments.ipynb`, `05_phase_quantization/gate_experiments.ipynb`, `06_activation_frequency/gate_experiments.ipynb`, or `06_activation_frequency/flow_experiments.ipynb`). All notebooks load saved results from their `results/` folders by default; to recompute from scratch, set `RERUN = True` in `01_grokking/grokking_experiments.ipynb` (about 40 minutes on an Apple M1) or clear `results/` and run the corresponding `run_gate.py` / `run_flow.py` script for Gaps 04, 05 and 06. Gap 05 downloads Fashion-MNIST (about 30 MB) on first use.
+Open any study notebook (`01_grokking/grokking_experiments.ipynb`, `02_phase_collapse/init_experiments.ipynb`, `03_periodic_extrapolation/feasibility_experiments.ipynb`, `04_toroidal_domains/gate_experiments.ipynb`, `05_phase_quantization/gate_experiments.ipynb`, `06_activation_frequency/gate_experiments.ipynb`, or `06_activation_frequency/flow_experiments.ipynb`). All notebooks load saved results from their `results/` folders by default; to recompute from scratch, set `RERUN = True` in `01_grokking/grokking_experiments.ipynb` (about 40 minutes on an Apple M1) or clear `results/` and run the corresponding script (`run_init.py`, `run_feasibility.py`, `run_gate.py` or `run_flow.py`) for Gaps 02 to 06. Gap 05 downloads Fashion-MNIST (about 30 MB) on first use.
 
 ---
 
