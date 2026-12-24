@@ -43,6 +43,17 @@ Rather than treating $S^1$ neurons as a generic drop-in replacement for every ta
 | **05** | [`05_phase_quantization/`](05_phase_quantization/) | **Low-Bit Phase Quantization (2–4 Bit)** | $S^1$ activations need no clipping range, because phases wrap around the circle. Does rounding them to 4, 8 or 16 points keep more accuracy than fairly quantized `ReLU`, `GELU`, `tanh` and `cos` networks of the same size? **Verdict:** no. On Fashion-MNIST it lost to all five baselines on every seed, both when rounded to 3 bits after training and when trained at 2 bits. Outliers did occur in `ReLU`, but fitting the step size handled them ([details](05_phase_quantization/NOTES.md#8-results)). | **Concluded (negative)** |
 | **06** | [`06_activation_frequency/`](06_activation_frequency/) | **Activation Spectral Bias & the $`2^L`$ Harmonic Crossover** | Emerged from Gaps 01 & 04: on circular inputs $`[\cos\boldsymbol{\theta}, \sin\boldsymbol{\theta}]`$, does target harmonic order $M$ relative to the polynomial ceiling $`2^L`$ predict the exact crossover between `quadratic` and `cos_rand` (against `GELU`, `ReLU`, and `Hat`)? **Verdict:** only partly. On synthetic targets at $L = 2$, a plain quadratic network beats `cos` at order 4 and loses at order 5, as predicted (though `GELU` also beats `cos` up to order 5, and `Hat` matches `ReLU` on test error). On the Gap 04 oscillator flow, `cos` is ahead at every flow time, even where almost all the energy is below the ceiling ([details](06_activation_frequency/NOTES.md#8-results)). | **Mixed (gate passed, flow test failed)** |
 
+### Overall Conclusions
+
+Across all six studies, **static feedforward $S^1$ layers (`[cos Φ, sin Φ]`) did not outperform parameter-matched baselines on any tested task**:
+
+1. **The 2-channel parameter/width tax is real:** Emitting a tied $`(\cos\Phi, \sin\Phi)`$ pair per neuron doubles the outgoing weights and forces a ~20–30% narrower hidden width at matched parameter count. Plain scalar `cos(Wx + b)` (with random phase biases) keeps periodicity and boundedness without paying that tax—beating $S^1$ on grokking (Gap 01), coupled-oscillator flows (Gap 04), and low-bit quantization (Gap 05), while sharing the exact same infinite-width signal-propagation curve at initialization (Gap 02).
+2. **Circle geometry adds a ~1-bit rounding penalty in quantization:** Uniformly rounding phases around a $`2\pi`$ circumference produces ~4× higher relative quantization MSE than calibrated scalar grids (Gap 05), and per-layer MSE step fitting already neutralizes `ReLU`/`GELU` outliers on Fashion-MNIST.
+3. **Extrapolation is an optimization bottleneck, not an expressivity one:** Even when a winding-preserving $S^1$ residual can represent a phase-modulated wave exactly with hand-set weights, gradient descent fits the training window using mismatched frequencies and fails immediately beyond it—just like `cos` and learnable Fourier features (Gap 03).
+4. **Where oscillatory geometry actually matters:** Taken together, these negative results align with why recent oscillatory architectures such as AKOrN (Miyato et al., 2025) and KoPE (Xiao et al., 2026) rely on **iterative synchronization dynamics** rather than static feedforward $`(\cos\Phi, \sin\Phi)`$ activations.
+
+This repository is concluded as a completed empirical audit of static feedforward $S^1$ networks.
+
 ---
 
 ## 3. Repository Structure
