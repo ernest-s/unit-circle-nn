@@ -156,7 +156,7 @@ The earlier version of `s1_res`, with a wrapped difference $\mathrm{atan2}(\sin(
 * Match parameters again, retune every model on seeds `100, 101`, and evaluate on fresh seeds `5..9` with the same H1 threshold.
 * **If it passes,** continue to step 3 using this version on Task 1, and report it as a follow-up result, not as support for the original H1. **If it fails,** stop and write up the gain as specific to Task 2.
 
-Results go in this file under `## 8. Results`, whichever way they turn out.
+Results go in this file under [`## 8. Results`](#8-results), whichever way they turn out.
 
 ---
 

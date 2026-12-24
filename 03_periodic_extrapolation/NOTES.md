@@ -228,7 +228,7 @@ Results go in this file under [`## 8. Results`](#8-results), whichever way they 
 5. **Parascandolo, G., Huttunen, H., & Virtanen, T. (2017).** *Taming the waves: sine as activation function in deep neural networks.* **ICLR 2017 submission** (OpenReview).
 6. **Hua, Y., & Sarkar, T. K. (1990).** *Matrix pencil method for estimating parameters of exponentially damped/undamped sinusoids in noise.* **IEEE Trans. Acoustics, Speech, and Signal Processing**, 38(5), 814–824.
 7. **Lange, H., Brunton, S. L., & Kutz, J. N. (2021).** *From Fourier to Koopman: Spectral Methods for Long-term Time Series Prediction.* **JMLR**, 22(41). [PDF](../papers/lange2021_fourier_to_koopman.pdf) · [arXiv:2004.00574](https://arxiv.org/abs/2004.00574)
-8. **Belcák, P., & Wattenhofer, R. (2022).** *Periodic Extrapolative Generalisation in Neural Networks.* [PDF](../papers/belcak2022_periodic_extrapolation.pdf) · [arXiv:2209.10280](https://arxiv.org/abs/2209.10280)
+8. **Belcak, P., & Wattenhofer, R. (2022).** *Periodic Extrapolative Generalisation in Neural Networks.* [PDF](../papers/belcak2022_periodic_extrapolation.pdf) · [arXiv:2209.10280](https://arxiv.org/abs/2209.10280)
 9. **Hayes, B., Saitis, C., & Fazekas, G. (2022).** *Sinusoidal Frequency Estimation by Gradient Descent.* [PDF](../papers/hayes2022_sinusoidal_frequency_gradient_descent.pdf) · [arXiv:2210.14476](https://arxiv.org/abs/2210.14476)
 10. **Godfrey, L. B., & Gashler, M. S. (2017).** *Neural Decomposition of Time-Series Data for Effective Generalization.* [PDF](../papers/godfrey2017_neural_decomposition.pdf) · [arXiv:1705.09137](https://arxiv.org/abs/1705.09137)
 11. **Gashler, M. S., & Ashmore, S. C. (2014).** *Training Deep Fourier Neural Networks To Fit Time-Series Data.* [PDF](../papers/gashler2014_deep_fourier_networks.pdf) · [arXiv:1405.2262](https://arxiv.org/abs/1405.2262)
@@ -360,7 +360,7 @@ Code: [`run_true_freq.py`](run_true_freq.py) and [`true_freq_check.ipynb`](true_
 | Question | What the papers report |
 | :--- | :--- |
 | Is a frequency hard to learn by gradient descent? | Yes. Hayes et al. (2022) call it "often impossible", because the error has many local minima. They propose a workaround. |
-| Do networks with periodic activations extrapolate? | Belcák & Wattenhofer (2022) find that they "consistently fail", whether or not the frequencies can be trained. In their noise-free test, `Snake` did better with frozen frequencies than with trainable ones. Recurrent networks did better than both. |
+| Do networks with periodic activations extrapolate? | Belcak & Wattenhofer (2022) find that they "consistently fail", whether or not the frequencies can be trained. In their noise-free test, `Snake` did better with frozen frequencies than with trainable ones. Recurrent networks did better than both. |
 | Does starting from a Fourier transform help? | Disputed. Gashler & Ashmore (2014) do it. Godfrey & Gashler (2017) argue that it is a poor start and train the frequencies instead. |
 | Can the frequencies and the shape be learned together? | Yes. Lange et al. (2021) feed a few oscillating phases into a neural network, find the frequencies by a global search with a Fourier transform, and refine them by gradient descent. Mallen et al. (2024) extend this to probabilistic forecasts. |
 

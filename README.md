@@ -36,8 +36,7 @@ Rather than treating $S^1$ neurons as a generic drop-in replacement for every ta
 
 * **Phasor networks.** Neurons on the unit circle go back at least to Noest (1988) and Aizenberg (2011). Deep Phasor Networks (Olin-Ammentorp & Bazhenov, 2021) and spiking phasor networks (Bybee et al., 2022) train them with backpropagation. Both report lower accuracy than `ReLU`, on Fashion-MNIST and CIFAR-10 respectively. Bybee et al. divide a weighted sum by its length, which is undefined at zero without a threshold. The layers here take $`\cos`$ and $`\sin`$ of a phase instead and avoid that problem.
 * **Fourier Analysis Networks (FAN; Dong et al., 2024).** Their FSNN baseline stacks $`\cos`$ and $`\sin`$ units with shared weights. Apart from bias terms, it is essentially the smooth $S^1$ layer above. It failed to learn in their language-modeling test, and they argue that stacking it spends most weights on frequencies. FAN mixes such pairs with ordinary units instead. We did not test FAN.
-
-* **Learning frequencies (Gap 03).** Belcák & Wattenhofer (2022) had already shown that networks with periodic activations fail to extrapolate, and Lange et al. (2021) had already combined a global frequency search with a neural network. We found these papers only after running our experiments ([search notes](03_periodic_extrapolation/NOTES.md#10-literature-search-on-learning-frequencies)).
+* **Learning frequencies (Gap 03).** Belcak & Wattenhofer (2022) had already shown that networks with periodic activations fail to extrapolate, and Lange et al. (2021) had already combined a global frequency search with a neural network. We found these papers only after running our experiments ([search notes](03_periodic_extrapolation/NOTES.md#10-literature-search-on-learning-frequencies)).
 
 What this repository adds is a set of controlled comparisons, above all against plain `cos` at equal parameters. Apart from the Gap 03 overlap above, we did not find these exact comparisons in the papers we checked, but the search was not exhaustive.
 
@@ -166,9 +165,10 @@ Open any study notebook (`01_grokking/grokking_experiments.ipynb`, `02_phase_col
   * Noest (1988) — *Discrete-state phasor neural networks* (*Phys. Rev. A*) · [PDF](papers/noest1988_phasor_neural_networks.pdf) · [DOI](https://doi.org/10.1103/PhysRevA.38.2196)
   * Aizenberg (2011) — *Complex-Valued Neural Networks with Multi-Valued Neurons* (Springer book) · [PDF](papers/aizenberg2011_mvn.pdf) · [DOI](https://doi.org/10.1007/978-3-642-20353-4)
   * Frady & Sommer (2019) — *Robust computation with rhythmic spike patterns* (*PNAS*) · [PDF](papers/frady2019_phasor_spike_patterns.pdf) · [arXiv](https://arxiv.org/abs/1901.07718)
+  * Olin-Ammentorp & Bazhenov (2021) — *Deep Phasor Networks: Connecting Conventional and Spiking Neural Networks* · [PDF](papers/olin2021_deep_phasor_networks.pdf) · [arXiv](https://arxiv.org/abs/2106.11908)
   * Bybee, Frady, & Sommer (2022) — *Deep Learning in Spiking Phasor Neural Networks* · [PDF](papers/bybee2022_spiking_phasor_networks.pdf) · [arXiv](https://arxiv.org/abs/2204.00507)
 * **Periodic & Oscillatory Deep Learning:**
-  * Dong et al. (2024) — *FAN: Fourier Analysis Networks* · [PDF](papers/dong2024_fan.pdf) · [arXiv](https://arxiv.org/abs/2410.02675)
+  * Dong et al. (2024 / *NeurIPS 2025*) — *FAN: Fourier Analysis Networks* · [PDF](papers/dong2024_fan.pdf) · [arXiv](https://arxiv.org/abs/2410.02675)
   * Sitzmann et al. (2020) — *Implicit Neural Representations with Periodic Activation Functions (SIREN)* (*NeurIPS 2020*) · [PDF](papers/sitzmann2020_siren.pdf) · [arXiv](https://arxiv.org/abs/2006.09661)
   * Miyato et al. (2025) — *Artificial Kuramoto Oscillatory Neurons (AKOrN)* (*ICLR 2025 Oral*) · [PDF](papers/miyato2025_akorn.pdf) · [arXiv](https://arxiv.org/abs/2410.13821)
   * Xiao, Wang, Han, Shan, & Li (2026) — *Kuramoto Oscillatory Phase Encoding (KoPE)* (*ICML 2026*) · [PDF](papers/xiao2026_kope.pdf) · [arXiv](https://arxiv.org/abs/2604.07904)
@@ -183,12 +183,11 @@ Open any study notebook (`01_grokking/grokking_experiments.ipynb`, `02_phase_col
 * **Spectral Bias & Polynomial/Activation Theory:**
   * Choraria et al. (2022) — *The Spectral Bias of Polynomial Neural Networks* · [PDF](papers/choraria2022_polynomial_spectral_bias.pdf) · [arXiv](https://arxiv.org/abs/2202.13473)
   * Hong, Siegel, Tan, & Xu (2022) — *On the Activation Function Dependence of the Spectral Bias of Neural Networks* · [PDF](papers/hong2022_activation_spectral_bias.pdf) · [arXiv](https://arxiv.org/abs/2208.04924)
-* **Low-Bit Quantization & Phase Networks:**
+* **Low-Bit Quantization:**
   * Choi et al. (2018) — *PACT: Parameterized Clipping Activation for Quantized Neural Networks* · [PDF](papers/choi2018_pact.pdf) · [arXiv](https://arxiv.org/abs/1805.06085)
   * Esser et al. (2020) — *Learned Step Size Quantization (LSQ)* (*ICLR 2020*) · [PDF](papers/esser2020_lsq.pdf) · [arXiv](https://arxiv.org/abs/1902.08153)
   * Bhalgat et al. (2020) — *LSQ+: Improving low-bit quantization through learnable offsets and better initialization* (*CVPR Workshops 2020*) · [PDF](papers/bhalgat2020_lsq_plus.pdf) · [arXiv](https://arxiv.org/abs/2004.09576)
   * Ni et al. (2021) — *WrapNet: Neural Net Inference with Ultra-Low-Precision Arithmetic* (*ICLR 2021*) · [PDF](papers/ni2021_wrapnet.pdf) · [arXiv](https://arxiv.org/abs/2007.13242)
-  * Olin-Ammentorp & Bazhenov (2021) — *Deep Phasor Networks: Connecting Conventional and Spiking Neural Networks* · [PDF](papers/olin2021_deep_phasor_networks.pdf) · [arXiv](https://arxiv.org/abs/2106.11908)
   * Vargas et al. (2024) — *BiPer: Binary Neural Networks using a Periodic Function* · [PDF](papers/vargas2024_biper.pdf) · [arXiv](https://arxiv.org/abs/2404.01278)
 * **Deep Signal Propagation & Periodic Extrapolation:**
   * Poole et al. (2016) — *Exponential expressivity in deep neural networks through transient chaos* (*NeurIPS 2016*) · [PDF](papers/poole2016_transient_chaos.pdf) · [arXiv](https://arxiv.org/abs/1606.05340)
@@ -197,7 +196,7 @@ Open any study notebook (`01_grokking/grokking_experiments.ipynb`, `02_phase_col
   * Gashler & Ashmore (2014) — *Training Deep Fourier Neural Networks To Fit Time-Series Data* · [PDF](papers/gashler2014_deep_fourier_networks.pdf) · [arXiv](https://arxiv.org/abs/1405.2262)
   * Godfrey & Gashler (2017) — *Neural Decomposition of Time-Series Data for Effective Generalization* · [PDF](papers/godfrey2017_neural_decomposition.pdf) · [arXiv](https://arxiv.org/abs/1705.09137)
   * Lange, Brunton, & Kutz (2021) — *From Fourier to Koopman: Spectral Methods for Long-term Time Series Prediction* (*JMLR*) · [PDF](papers/lange2021_fourier_to_koopman.pdf) · [arXiv](https://arxiv.org/abs/2004.00574)
-  * Belcák & Wattenhofer (2022) — *Periodic Extrapolative Generalisation in Neural Networks* · [PDF](papers/belcak2022_periodic_extrapolation.pdf) · [arXiv](https://arxiv.org/abs/2209.10280)
+  * Belcak & Wattenhofer (2022) — *Periodic Extrapolative Generalisation in Neural Networks* · [PDF](papers/belcak2022_periodic_extrapolation.pdf) · [arXiv](https://arxiv.org/abs/2209.10280)
   * Hayes, Saitis, & Fazekas (2022) — *Sinusoidal Frequency Estimation by Gradient Descent* · [PDF](papers/hayes2022_sinusoidal_frequency_gradient_descent.pdf) · [arXiv](https://arxiv.org/abs/2210.14476)
   * Mallen, Lange, & Kutz (2024) — *Deep Probabilistic Koopman: Long-term time-series forecasting under periodic uncertainties* (*International Journal of Forecasting*) · [arXiv](https://arxiv.org/abs/2106.06033)
   * Tancik et al. (2020) — *Fourier Features Let Networks Learn High Frequency Functions in Low Dimensional Domains* (*NeurIPS 2020*) · [PDF](papers/tancik2020_fourier_features.pdf) · [arXiv](https://arxiv.org/abs/2006.10739)

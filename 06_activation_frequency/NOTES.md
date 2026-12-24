@@ -144,7 +144,7 @@ Experiment 1 at $L = 2$, `quad_plain` against `cos_rand`:
 
 ## 6. Execution Plan
 
-1. **Read Hong et al. (2022) and Choraria et al. (2022) first** (`papers/hong2022_activation_spectral_bias.pdf`, `papers/choraria2022_polynomial_spectral_bias.pdf`). Check whether either already compares quadratic and cosine networks across the $`2^L`$ boundary.
+1. **Read Hong et al. (2022) and Choraria et al. (2022) first** (`../papers/hong2022_activation_spectral_bias.pdf`, `../papers/choraria2022_polynomial_spectral_bias.pdf`). Check whether either already compares quadratic and cosine networks across the $`2^L`$ boundary.
 2. **Build `freq_lib.py` + `test_freq_lib.py`:** target generator (tested for exact order, distinct frequencies and unit variance), matched model factory, and the Gap 04 training and tuning engine. Test that `quad_plain` outputs contain no harmonics above $`2^L`$.
 3. **Run the gate:** four models at $`M \in \lbrace 2, 4, 5, 6 \rbrace`$, $L = 2$. About 2 hours on an Apple M1. Apply the decision rule.
 4. **If the gate passes:** run Experiment 2 with the gate models, then add `relu_circ` and `hat_circ` to Experiment 1. About 3 more hours.

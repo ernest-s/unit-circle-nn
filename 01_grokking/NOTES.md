@@ -1,6 +1,7 @@
 # Side-Project Research Note: Can Native Unit-Circle ($S^1$) Neurons Eliminate Grokking in Modular Arithmetic?
 
 **Project Type:** Independent Classical ML Side Project  
+**Status:** Concluded (negative): grokking is shortened, not eliminated, and tuned `quadratic` and `cos` beat both $S^1$ models ([results](#5-results-december-2026))  
 **Core Topic:** Geometric Deep Learning on the Torus ($\mathbb{T}^n \to S^1$), Periodic Inductive Biases, and Grokking Dynamics  
 **Date:** December 2026
 
@@ -10,7 +11,7 @@
 
 When standard real-valued neural networks (ReLU MLPs or Transformers) are trained on small algorithmic tasks such as modular addition $(a + b) \bmod p$ or modular multiplication $(a \cdot b) \bmod p$, they exhibit **grokking** (Power et al., 2022): the model rapidly memorizes the training split (100% train accuracy, ~0% test accuracy) and only generalizes tens of thousands of optimization steps later under weight decay.
 
-Mechanistic interpretability (Nanda et al., *ICLR* 2023; Gromov, 2023; He et al., 2026) revealed **how** grokked networks finally solve these tasks:
+Mechanistic interpretability (Nanda et al., *ICLR* 2023; Gromov, 2023) revealed **how** grokked networks finally solve these tasks:
 1. Gradient descent painstakingly discovers **circular / unit-circle embeddings**, mapping discrete tokens $`x \in \mathbb{Z}_p`$ to phases $`\omega_k x = \frac{2\pi k}{p} x`$ on $S^1$.
 2. Hidden layers self-organize into **Fourier / phasor filters**, implementing modular addition geometrically as phase rotation and constructive/destructive wave interference ($`\cos(\omega_k(a+b)) = \cos(\omega_k a)\cos(\omega_k b) - \sin(\omega_k a)\sin(\omega_k b)`$).
 
@@ -90,7 +91,7 @@ The first two columns use 30% training data and 5 seeds; $S_5$ uses 50% and 3 se
 * **H1 (Grokking Acceleration): partly supported.** `S1-Trig` generalizes sooner than ReLU and from less data, but tuning shrinks the speedup from about 3x to 2x, and `S1-Phase` is no faster than tuned ReLU. Grokking is shortened, not eliminated.
 * **H2 (Task Specificity): not supported.** Multiplication by nonzero numbers mod a prime is addition mod $p-1$ with relabelled tokens, which learned embeddings can absorb, so it is not a harder test. On $(a^2 + ab + b^2) \bmod p$, no model got above chance with shared settings.
 * **H3 (Phase Collapse): not tested** in this study.
-* **Circle geometry vs. periodicity:** neither explains the gains well. Plain `cos` and the non-periodic quadratic activation beat both $S^1$ models after tuning. *(Note: Huang & Li, 2025 [`arXiv:2511.23443`] independently prove expressivity and sample-complexity benefits of `sin` over ReLU on modular addition; our results complement theirs by showing that with small biases under weight decay, even `cos` and `quadratic` outperform `sin` by ~3x in steps and solve 15–20% splits where `sin` fails.)*
+* **Circle geometry vs. periodicity:** neither explains the gains well. Plain `cos` and the non-periodic quadratic activation beat both $S^1$ models after tuning. *(Note: Huang & Li, 2025 [[arXiv:2511.23443](https://arxiv.org/abs/2511.23443)] independently prove expressivity and sample-complexity benefits of `sin` over ReLU on modular addition; our results complement theirs by showing that with small biases under weight decay, even `cos` and `quadratic` outperform `sin` by ~3x in steps and solve 15–20% splits where `sin` fails.)*
 
 ## 6. Next Steps
 

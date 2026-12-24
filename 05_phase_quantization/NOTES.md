@@ -168,7 +168,7 @@ Each primary test uses one bit width and one task, chosen in advance, so `s1_pha
 
 ## 6. Execution Plan
 
-1. **Read core prior art first:** **WrapNet** (Ni et al., 2021), **LSQ** (Esser et al., 2020), **LSQ+** (Bhalgat et al., 2020), **PACT** (Choi et al., 2018), **BiPer** (Vargas et al., 2024), **Deep Phasor Networks** (Olin-Ammentorp & Bazhenov, 2021), and **Noest (1988)** (`papers/noest1988_phasor_neural_networks.pdf`).
+1. **Read core prior art first:** **WrapNet** (Ni et al., 2021), **LSQ** (Esser et al., 2020), **LSQ+** (Bhalgat et al., 2020), **PACT** (Choi et al., 2018), **BiPer** (Vargas et al., 2024), **Deep Phasor Networks** (Olin-Ammentorp & Bazhenov, 2021), and **Noest (1988)** (`../papers/noest1988_phasor_neural_networks.pdf`).
    * **Done before the gate. None of them answers this question,** so the plan is unchanged. Noest and Deep Phasor Networks were read in their main sections, and WrapNet, BiPer, LSQ and LSQ+ were searched for their methods. PACT was not read.
    * **Noest (1988)** uses roots of unity as neuron states, but in an associative memory with fixed Hebbian couplings, not a network trained by gradients.
    * **Deep Phasor Networks** train continuous phases. With one hidden layer they scored below ReLU on Fashion-MNIST (83.7% against 85.7%). No rounding of phases was found.
