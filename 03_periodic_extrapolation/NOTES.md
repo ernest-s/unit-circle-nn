@@ -1,7 +1,7 @@
 # Gap 03 Research Plan: Out-of-Domain Periodic & Coupled-Oscillator Extrapolation
 
 **Project Type:** Independent Classical ML Side Project  
-**Status:** Concluded (negative): no network extrapolated, $S^1$ included, so the gate was not run ([results](#8-results)). One small follow-up is planned ([section 9](#9-follow-up-true-frequency-check-planned))  
+**Status:** Concluded (negative): no network extrapolated, $S^1$ included, so the gate was not run ([results](#8-results)). A follow-up found that wrong frequencies are a large part of the reason ([section 9](#9-follow-up-true-frequency-check))  
 **Date:** December 2026
 
 ---
@@ -269,7 +269,7 @@ The second chance planned in section 3, for the two primary tasks.
 
 * **Fitting is easy and extrapolating is not.** Errors on unseen points *inside* the training window were as low as on the training points. The failure starts outside the window.
 * **Tuning on the near future was not the obstacle.** Even picking the setting with the best far-future error, which would be cheating, no network got below 0.96 on the wave tasks or 63 degrees on Task 2.
-* **Weight decay and network size did not help.** This counts against the idea that the pilot failed only because of missing weight decay or large networks. Why the networks fail was not tested further.
+* **Weight decay and network size did not help.** This counts against the idea that the pilot failed only because of missing weight decay or large networks. Section 9 looks at why the networks fail.
 * **A small `s1_stack` came closest,** at 65 degrees on Task 2. That is barely better than straight lines (66) and far from the limit of 45, with single signals ranging from 20 to 101 degrees. It is the best of ten small results, so it is not evidence of an advantage.
 * **The right classical method solves Task 1A exactly.** The signal is predictable from these 400 points. The networks just do not find the frequencies.
 * **Tasks 1B and 2 may be hard for any general method,** since the references fail there too. For Task 1B, the exact formula is within reach of `s1_res` (checked in a unit test with hand-set weights), but training did not find it.
@@ -284,9 +284,9 @@ The second chance planned in section 3, for the two primary tasks.
 
 ---
 
-## 9. Follow-Up: True-Frequency Check (Planned)
+## 9. Follow-Up: True-Frequency Check
 
-*Not run yet. The rules below were written before any run.*
+*The setup and decision rule were written and committed before any run. Results are at the end of this section.*
 
 **Question:** did the networks fail because training did not find the right frequencies? Experiment 1 could not say. This check gives each network the true frequencies at the start. If it still fails, better frequency initialization alone cannot fix the problem in this setup.
 
@@ -319,3 +319,26 @@ A version **passes** if at least one of the three networks reaches a median far-
 **If both versions fail,** the likely remaining reason is too little data: a short training window shows only a few of the ways the three phases can combine. This check would not prove that.
 
 **Limit:** true frequencies are never known in practice. A pass would show what is possible, not give a usable method.
+
+### Results
+
+**Trainable fails, frozen passes, and the control confirms it.** By the rule, knowing the frequencies helps only if training cannot move them.
+
+Code: [`run_true_freq.py`](run_true_freq.py) and [`true_freq_check.ipynb`](true_freq_check.ipynb). Median far-future nRMSE over four signals:
+
+| Model | 1B: random (control) | 1B: true, trainable | 1B: true, frozen | 1A: random | 1A: true, trainable | 1A: true, frozen |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `s1_res` | 1.13 | 0.80 | **0.40** | 1.04 | 0.47 | 0.27 |
+| `cos_rand` | 1.16 | 1.00 | 0.52 | 1.21 | 0.17 | 0.07 |
+| `lff_relu` | 1.04 | 0.84 | 0.64 | 1.05 | 0.24 | 0.08 |
+
+![Far-future error with random, trainable and frozen true frequencies](results/true_freq/true_freq.png)
+
+* **Wrong frequencies are a large part of the failure.** Supplying the true ones lowered the error for every network on both tasks. In the control, none of the 288 runs on Task 1B got below 0.50, so the new signals were not simply easier.
+* **Training moves the frequencies away from the truth.** Frozen beat trainable in all six comparisons. On Task 1B the trainable frequencies moved by about 0.03 to 0.04 on average. Over the full horizon of 44 time units, an error of 0.03 adds up to about 1.3 radians.
+* **Frequencies are not the whole problem.** With the exact frequencies fixed, the networks still fit the training window about 90 to 460 times better than they extrapolate on Task 1B. Too little data is a possible reason, but this was not tested.
+* **The pass is narrow.** One network out of six chances passed, on four signals.
+* **This is not an advantage for $S^1$.** Task 1B has the exact form that `s1_res` computes, and the `cos_res` control was not part of this check. On Task 1A, `s1_res` was the worst of the three.
+* **Sanity check:** least squares at the true frequencies solved Task 1A (error below $`10^{-14}`$).
+
+**Next, by the rule:** a literature search before building anything. No further runs are planned.

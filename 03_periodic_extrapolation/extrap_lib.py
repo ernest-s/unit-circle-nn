@@ -173,9 +173,20 @@ def error(task, y, target):
     return ((y - target).square().mean((-1, -2)) / target.var((-1, -2), unbiased=False)).sqrt()
 
 
-def train_batch(task, kind, h, configs, signals, steps=4000, device=DEVICE):
-    """configs: dicts with seed (signal and init), lr, w0, init, wd. Returns (parameters, train loss)."""
+def shared_out(freqs, h, seed):
+    """Give each of h units one of the given frequencies, as evenly as possible, in random order."""
+    order = np.random.default_rng(90_000 + seed).permutation(h)
+    return torch.tensor(np.resize(freqs, h)[order], dtype=torch.float32).view(1, h)
+
+
+def train_batch(task, kind, h, configs, signals, steps=4000, device=DEVICE, freqs=None, frozen=False):
+    """configs: dicts with seed (signal and init), lr, w0, init, wd. Returns (parameters, train loss).
+
+    freqs: optional {seed: frequencies} to start the first layer from. frozen: keep them fixed.
+    """
     each = [init_params(kind, h, OUT[task], c["seed"], c["w0"], c["init"]) for c in configs]
+    if freqs is not None:
+        each = [dict(e, w=shared_out(freqs[c["seed"]], h, c["seed"])) for e, c in zip(each, configs)]
     p = {k: torch.stack([e[k] for e in each]).to(device).requires_grad_() for k in each[0]}
     col = lambda k: torch.tensor([c[k] for c in configs], dtype=torch.float32, device=device).view(-1, 1, 1)
     lr, wd = col("lr"), col("wd")
@@ -188,6 +199,8 @@ def train_batch(task, kind, h, configs, signals, steps=4000, device=DEVICE):
         rate = lr * 0.5 * (1 + math.cos(PI * (step - 1) / steps))
         with torch.no_grad():
             for (k, q), g in zip(p.items(), grads):
+                if frozen and k == "w":
+                    continue
                 if k in ("W1", "W2", "R"):  # not input frequencies, biases or gates
                     q.mul_(1 - rate * wd)
                 m[k].lerp_(g, 0.1)

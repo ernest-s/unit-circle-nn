@@ -58,14 +58,19 @@ What this repository adds is a set of controlled comparisons, above all against 
 
 1. **A simpler activation was at least as good each time, most often plain `cos`.** `cos` did better than $S^1$ on grokking (Gap 01), coupled-oscillator flows (Gap 04) and low-bit quantization (Gap 05), and follows the same infinite-width signal-propagation curve at initialization (Gap 02). One likely reason is width: a tied $`(\cos\Phi, \sin\Phi)`$ pair doubles the outgoing weights, so $S^1$ layers are about 20–30% narrower at equal parameters. We did not isolate this as the cause.
 2. **Rounding on the circle is coarser.** In calculations at 2 and 3 bits, it has about 4× the relative error of `ReLU` or `tanh` with a fitted step, and about 2.5–3× that of `GELU`. In trained networks, $S^1$ at 4 bits was close to the baselines at 3 bits. Fitting the step size already handled most of the `ReLU` and `GELU` outlier problem on Fashion-MNIST (Gap 05).
-3. **No network extrapolated (Gap 03).** $S^1$, `cos` and learnable Fourier features all fit the training window and failed beyond it. The $S^1$ residual network can represent the phase-modulated wave exactly with hand-set weights, but training did not find that solution. We did not test why.
+3. **No network extrapolated (Gap 03).** $S^1$, `cos` and learnable Fourier features all fit the training window and failed beyond it. The $S^1$ residual network can represent the phase-modulated wave exactly with hand-set weights, but training did not find that solution. In a follow-up, supplying the true frequencies and keeping them fixed cut the error from about 1.1 to between 0.40 and 0.64 on this wave. If training could move them, about half or more of that gain was lost. So wrong frequencies are a large part of the failure, but not all of it.
 4. **Not tested:** networks that mix $S^1$ and ordinary units (FAN), networks with iterative synchronization (AKOrN, KoPE), trained networks with 20 or more layers, and large models.
 
 This repository is concluded as a completed empirical audit of static feedforward $S^1$ networks.
 
 ### Possible Future Directions
 
-One small follow-up is planned: a [check of whether knowing the true frequencies fixes the extrapolation failure](03_periodic_extrapolation/NOTES.md#9-follow-up-true-frequency-check-planned) in Gap 03. The two directions below are larger, are not planned, and would need a full literature search first.
+None of these is planned, and each would need a full literature search first.
+
+**Finding and keeping the right frequencies**
+* **Why it is interesting:** the [true-frequency check](03_periodic_extrapolation/NOTES.md#9-follow-up-true-frequency-check) in Gap 03 showed that networks extrapolate much better when they start with the right frequencies and cannot change them.
+* **First question to ask:** can the frequencies be estimated from the training window alone, for signals where classical methods fail?
+* **Main obstacles:** probably well studied already, and the right frequencies alone did not fully solve the problem.
 
 **Iterative oscillator networks (AKOrN, KoPE)**
 * **What is different:** units adjust their phases to each other over several steps, instead of computing one fixed phase per layer. AKOrN also uses unit vectors in more than two dimensions. None of our results apply to these networks.
@@ -103,10 +108,11 @@ unit-circle-nn/
 │   ├── test_deep_s1_lib.py         # Checks on initialization, gradients and normalization
 │   └── results/                    # Saved CSVs and figures
 ├── 03_periodic_extrapolation/
-│   ├── NOTES.md                    # Gap 3 plan, negative results, and planned follow-up
+│   ├── NOTES.md                    # Gap 3 plan, negative results, and follow-up
 │   ├── feasibility_experiments.ipynb  # Feasibility check: five networks on three tasks
+│   ├── true_freq_check.ipynb       # Follow-up: networks given the true frequencies
 │   ├── extrap_lib.py               # Tasks, models, batched training and classical references
-│   ├── run_feasibility.py          # Runs the check and saves results
+│   ├── run_feasibility.py, run_true_freq.py  # Run the experiments and save results
 │   ├── test_extrap_lib.py          # Checks on tasks, models and training
 │   └── results/                    # Saved CSVs, predictions and figures
 ├── 04_toroidal_domains/
@@ -147,7 +153,7 @@ conda activate unit-circle-nn
 jupyter lab
 ```
 
-Open any study notebook (`01_grokking/grokking_experiments.ipynb`, `02_phase_collapse/init_experiments.ipynb`, `03_periodic_extrapolation/feasibility_experiments.ipynb`, `04_toroidal_domains/gate_experiments.ipynb`, `05_phase_quantization/gate_experiments.ipynb`, `06_activation_frequency/gate_experiments.ipynb`, or `06_activation_frequency/flow_experiments.ipynb`). All notebooks load saved results from their `results/` folders by default; to recompute from scratch, set `RERUN = True` in `01_grokking/grokking_experiments.ipynb` (about 40 minutes on an Apple M1) or clear `results/` and run the corresponding script (`run_init.py`, `run_feasibility.py`, `run_gate.py` or `run_flow.py`) for Gaps 02 to 06. Gap 05 downloads Fashion-MNIST (about 30 MB) on first use.
+Open any study notebook (`01_grokking/grokking_experiments.ipynb`, `02_phase_collapse/init_experiments.ipynb`, `03_periodic_extrapolation/feasibility_experiments.ipynb`, `03_periodic_extrapolation/true_freq_check.ipynb`, `04_toroidal_domains/gate_experiments.ipynb`, `05_phase_quantization/gate_experiments.ipynb`, `06_activation_frequency/gate_experiments.ipynb`, or `06_activation_frequency/flow_experiments.ipynb`). All notebooks load saved results from their `results/` folders by default; to recompute from scratch, set `RERUN = True` in `01_grokking/grokking_experiments.ipynb` (about 40 minutes on an Apple M1) or clear `results/` and run the corresponding script (`run_init.py`, `run_feasibility.py`, `run_true_freq.py`, `run_gate.py` or `run_flow.py`) for Gaps 02 to 06. Gap 05 downloads Fashion-MNIST (about 30 MB) on first use.
 
 ---
 

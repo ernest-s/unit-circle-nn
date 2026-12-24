@@ -9,6 +9,7 @@ import torch
 
 import extrap_lib as L
 import run_feasibility as F
+import run_true_freq as T
 
 SEEDS = [*range(5), 100, 101, *range(200, 204)]
 
@@ -114,6 +115,20 @@ def test_matches_torch():
             sched.step()
         for k in p:
             assert torch.allclose(got[k][1], p[k][0], atol=2e-4), (kind, k)
+
+
+def test_true_frequencies():
+    """Units get only true frequencies, evenly; frozen ones never move; least squares on them solves 1A."""
+    f = L.wave_params("1B", 210)["w"]
+    w = L.shared_out(f, 68, 210).numpy()[0]
+    counts = [np.isclose(w, x).sum() for x in f]
+    assert sum(counts) == 68 and max(counts) - min(counts) <= 1
+    sig, cfg = {210: L.make_signal("1B", 210)}, [dict(seed=210, lr=0.004, w0=1.0, init=1.0, wd=0.1)]
+    for frozen in (True, False):
+        p, _ = L.train_batch("1B", "s1_res", 68, cfg, sig, steps=20, device="cpu", freqs={210: f}, frozen=frozen)
+        assert np.array_equal(p["w"][0, 0].numpy(), w) == frozen
+    assert max(T.least_squares_error(s) for s in T.SEEDS) < 1e-6
+    assert not set(T.SEEDS) & set(SEEDS)
 
 
 def test_selection_ignores_far():
