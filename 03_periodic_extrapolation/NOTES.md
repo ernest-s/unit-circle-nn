@@ -1,7 +1,7 @@
 # Gap 03 Research Plan: Out-of-Domain Periodic & Coupled-Oscillator Extrapolation
 
 **Project Type:** Independent Classical ML Side Project  
-**Status:** Concluded (negative): no network extrapolated, $S^1$ included, so the gate was not run ([results](#8-results))  
+**Status:** Concluded (negative): no network extrapolated, $S^1$ included, so the gate was not run ([results](#8-results)). One small follow-up is planned ([section 9](#9-follow-up-true-frequency-check-planned))  
 **Date:** December 2026
 
 ---
@@ -281,3 +281,41 @@ The second chance planned in section 3, for the two primary tasks.
 * **`siren`, `snake`, `rff_relu` and `relu` were not run,** because they belonged to the gate.
 
 **Effect on Gap 02:** no advantage for $S^1$ was found, so its 20-layer training gate is not pursued.
+
+---
+
+## 9. Follow-Up: True-Frequency Check (Planned)
+
+*Not run yet. The rules below were written before any run.*
+
+**Question:** did the networks fail because training did not find the right frequencies? Experiment 1 could not say. This check gives each network the true frequencies at the start. If it still fails, better frequency initialization alone cannot fix the problem in this setup.
+
+This is a test of *why* Experiment 1 failed. It does not reopen the gate or the verdict in section 8, and a pass would not show an advantage for $S^1$.
+
+### Setup
+
+* **Tasks:** 1B (FM wave) decides. 1A (sum of waves) is reported only. Task 2 is left out, because coupling changes the oscillators' speeds, so there is no single set of true frequencies to supply.
+* **Models:** `s1_res`, `cos_rand` and `lff_relu` at the main size (about 19,000 parameters).
+* **What is supplied:** each first-layer unit gets one of the true frequencies $`\omega_k`$ of its signal, shared out as evenly as possible. Phases and all other weights stay random, as in Experiment 1. The modulation strengths $`\beta`$ and the phases $`\phi`$ are *not* supplied.
+* **Two versions:** *trainable*, where the frequencies start at the true values and can move, and *frozen*, where they stay fixed.
+* **Settings:** the Experiment 1 grid without `w0`, which no longer applies: `lr` in {0.001, 0.004}, `init_scale` in {0.3, 1}, `wd` in {0.1, 1}. That gives 8 settings, 4,000 steps, no noise. The setting is chosen on the near-future window, as before.
+* **Signals:** four new ones (seeds `210..213`), not used in any earlier run.
+* **Sanity check:** on Task 1A, a least-squares fit of cosines and sines at the true frequencies must extrapolate almost perfectly. If it does not, the code is wrong.
+* **Also recorded:** how far the trainable frequencies move away from the true ones.
+* **Time:** 12 jobs of 32 runs, roughly 15 minutes on an Apple M1. This is an estimate from Experiment 1, so time it before launching.
+
+### Decision Rule
+
+A version **passes** if at least one of the three networks reaches a median far-future error **below 0.50 nRMSE on Task 1B**, the same limit as in Experiment 1. There are six chances to pass (three networks, two versions), so a single narrow pass is weak evidence.
+
+| Trainable | Frozen | Conclusion | Next |
+| :---: | :---: | :--- | :--- |
+| Pass | Any | Starting at the right frequencies is enough, so finding them is a main obstacle | Run the control below, then search the literature before building anything |
+| Fail | Pass | Knowing the frequencies helps only if training cannot move them | Same as above |
+| Fail | Fail | Knowing the frequencies is not enough here | Drop the idea of better frequency initialization and stop |
+
+**Control (only after a pass):** run the same networks on the same four signals with random frequencies and the full Experiment 1 grid. The pass counts only if these stay above 0.50. Otherwise, the new signals were simply easier.
+
+**If both versions fail,** the likely remaining reason is too little data: a short training window shows only a few of the ways the three phases can combine. This check would not prove that.
+
+**Limit:** true frequencies are never known in practice. A pass would show what is possible, not give a usable method.

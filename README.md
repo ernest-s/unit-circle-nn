@@ -63,6 +63,22 @@ What this repository adds is a set of controlled comparisons, above all against 
 
 This repository is concluded as a completed empirical audit of static feedforward $S^1$ networks.
 
+### Possible Future Directions
+
+One small follow-up is planned: a [check of whether knowing the true frequencies fixes the extrapolation failure](03_periodic_extrapolation/NOTES.md#9-follow-up-true-frequency-check-planned) in Gap 03. The two directions below are larger, are not planned, and would need a full literature search first.
+
+**Iterative oscillator networks (AKOrN, KoPE)**
+* **What is different:** units adjust their phases to each other over several steps, instead of computing one fixed phase per layer. AKOrN also uses unit vectors in more than two dimensions. None of our results apply to these networks.
+* **Why it is interesting:** the authors report gains on specific tasks. For AKOrN (Miyato et al., 2025), these are object discovery, reasoning and robustness. For KoPE (Xiao et al., 2026), they are training efficiency and structured vision tasks. We have not reproduced any of this.
+* **First question to ask:** at equal parameters *and* equal computing time, do the synchronization steps beat an ordinary network that repeats its layers the same number of times?
+* **Main obstacles:** an active research field, and probably more computing power than a laptop.
+
+**Phase-based hardware (optical and spiking)**
+* **What is different:** in some optical and spiking systems, a phase is a natural way to represent a signal. There, $S^1$ units would not need to beat `cos` on accuracy. Lower energy use or simpler hardware could be enough.
+* **Why it is interesting:** Bybee et al. (2022) map phasor networks to spike timing. They tested this in simulation, not on a physical chip.
+* **First question to ask:** for one specific device, how much energy or time does a phase-based network save at equal accuracy, once converting signals in and out is included?
+* **Main obstacles:** it needs hardware knowledge and a realistic device model or simulator. Our results were measured in software and say nothing about energy.
+
 ---
 
 ## 3. Repository Structure
@@ -87,7 +103,7 @@ unit-circle-nn/
 │   ├── test_deep_s1_lib.py         # Checks on initialization, gradients and normalization
 │   └── results/                    # Saved CSVs and figures
 ├── 03_periodic_extrapolation/
-│   ├── NOTES.md                    # Gap 3 plan, decision rule, and negative results
+│   ├── NOTES.md                    # Gap 3 plan, negative results, and planned follow-up
 │   ├── feasibility_experiments.ipynb  # Feasibility check: five networks on three tasks
 │   ├── extrap_lib.py               # Tasks, models, batched training and classical references
 │   ├── run_feasibility.py          # Runs the check and saves results
