@@ -30,6 +30,15 @@ This repository investigates **native unit-circle ($S^1$) neural building blocks
 
 Rather than treating $S^1$ neurons as a generic drop-in replacement for every task, this project tests them systematically on **classical ML gaps where circular and phase geometry are genuinely native**, always using fair, parameter-matched baselines and zero input-encoding leakage.
 
+### Prior Work
+
+**The $S^1$ layer is not new.** This project tests an existing idea and does not propose a new architecture. The closest matches we found are:
+
+* **Phasor networks.** Neurons on the unit circle go back at least to Noest (1988) and Aizenberg (2011). Deep Phasor Networks (Olin-Ammentorp & Bazhenov, 2021) and spiking phasor networks (Bybee et al., 2022) train them with backpropagation. Both report lower accuracy than `ReLU`, on Fashion-MNIST and CIFAR-10 respectively. Bybee et al. divide a weighted sum by its length, which is undefined at zero without a threshold. The layers here take $`\cos`$ and $`\sin`$ of a phase instead and avoid that problem.
+* **Fourier Analysis Networks (FAN; Dong et al., 2024).** Their FSNN baseline stacks $`\cos`$ and $`\sin`$ units with shared weights. Apart from bias terms, it is essentially the smooth $S^1$ layer above. It failed to learn in their language-modeling test, and they argue that stacking it spends most weights on frequencies. FAN mixes such pairs with ordinary units instead. We did not test FAN.
+
+What this repository adds is a set of controlled comparisons, above all against plain `cos` at equal parameters. We did not find these exact comparisons in the papers we checked, but the search was not exhaustive.
+
 ---
 
 ## 2. Research Roadmap (Six Gaps)
@@ -45,12 +54,12 @@ Rather than treating $S^1$ neurons as a generic drop-in replacement for every ta
 
 ### Overall Conclusions
 
-Across all six studies, **static feedforward $S^1$ layers (`[cos Φ, sin Φ]`) did not outperform parameter-matched baselines on any tested task**:
+**Static feedforward $S^1$ layers (`[cos Φ, sin Φ]`) did not clearly beat the best tuned, parameter-matched baseline on any task.** They did beat some baselines: tuned `ReLU` on modular addition (Gap 01), `GELU` networks on the oscillators and plain `cos` on the robot arm (Gap 04). Before tuning, `S1-Trig` was also the fastest model on modular addition, but `quadratic` and `cos` overtook it once every model was tuned. Gap 03 could not rank the networks because all of them failed, Gap 02 measured untrained networks, and Gap 06 did not test $S^1$.
 
-1. **The 2-channel parameter/width tax is real:** Emitting a tied $`(\cos\Phi, \sin\Phi)`$ pair per neuron doubles the outgoing weights and forces a ~20–30% narrower hidden width at matched parameter count. Plain scalar `cos(Wx + b)` (with random phase biases) keeps periodicity and boundedness without paying that tax—beating $S^1$ on grokking (Gap 01), coupled-oscillator flows (Gap 04), and low-bit quantization (Gap 05), while sharing the exact same infinite-width signal-propagation curve at initialization (Gap 02).
-2. **Circle geometry adds a ~1-bit rounding penalty in quantization:** Uniformly rounding phases around a $`2\pi`$ circumference produces ~4× higher relative quantization MSE than calibrated scalar grids (Gap 05), and per-layer MSE step fitting already neutralizes `ReLU`/`GELU` outliers on Fashion-MNIST.
-3. **Extrapolation is an optimization bottleneck, not an expressivity one:** Even when a winding-preserving $S^1$ residual can represent a phase-modulated wave exactly with hand-set weights, gradient descent fits the training window using mismatched frequencies and fails immediately beyond it—just like `cos` and learnable Fourier features (Gap 03).
-4. **Where oscillatory geometry actually matters:** Taken together, these negative results align with why recent oscillatory architectures such as AKOrN (Miyato et al., 2025) and KoPE (Xiao et al., 2026) rely on **iterative synchronization dynamics** rather than static feedforward $`(\cos\Phi, \sin\Phi)`$ activations.
+1. **A simpler activation was at least as good each time, most often plain `cos`.** `cos` did better than $S^1$ on grokking (Gap 01), coupled-oscillator flows (Gap 04) and low-bit quantization (Gap 05), and follows the same infinite-width signal-propagation curve at initialization (Gap 02). One likely reason is width: a tied $`(\cos\Phi, \sin\Phi)`$ pair doubles the outgoing weights, so $S^1$ layers are about 20–30% narrower at equal parameters. We did not isolate this as the cause.
+2. **Rounding on the circle is coarser.** In calculations at 2 and 3 bits, it has about 4× the relative error of `ReLU` or `tanh` with a fitted step, and about 2.5–3× that of `GELU`. In trained networks, $S^1$ at 4 bits was close to the baselines at 3 bits. Fitting the step size already handled most of the `ReLU` and `GELU` outlier problem on Fashion-MNIST (Gap 05).
+3. **No network extrapolated (Gap 03).** $S^1$, `cos` and learnable Fourier features all fit the training window and failed beyond it. The $S^1$ residual network can represent the phase-modulated wave exactly with hand-set weights, but training did not find that solution. We did not test why.
+4. **Not tested:** networks that mix $S^1$ and ordinary units (FAN), networks with iterative synchronization (AKOrN, KoPE), trained networks with 20 or more layers, and large models.
 
 This repository is concluded as a completed empirical audit of static feedforward $S^1$ networks.
 
@@ -132,7 +141,9 @@ Open any study notebook (`01_grokking/grokking_experiments.ipynb`, `02_phase_col
   * Noest (1988) — *Discrete-state phasor neural networks* (*Phys. Rev. A*) · [PDF](papers/noest1988_phasor_neural_networks.pdf) · [DOI](https://doi.org/10.1103/PhysRevA.38.2196)
   * Aizenberg (2011) — *Complex-Valued Neural Networks with Multi-Valued Neurons* (Springer book) · [PDF](papers/aizenberg2011_mvn.pdf) · [DOI](https://doi.org/10.1007/978-3-642-20353-4)
   * Frady & Sommer (2019) — *Robust computation with rhythmic spike patterns* (*PNAS*) · [PDF](papers/frady2019_phasor_spike_patterns.pdf) · [arXiv](https://arxiv.org/abs/1901.07718)
+  * Bybee, Frady, & Sommer (2022) — *Deep Learning in Spiking Phasor Neural Networks* · [PDF](papers/bybee2022_spiking_phasor_networks.pdf) · [arXiv](https://arxiv.org/abs/2204.00507)
 * **Periodic & Oscillatory Deep Learning:**
+  * Dong et al. (2024) — *FAN: Fourier Analysis Networks* · [PDF](papers/dong2024_fan.pdf) · [arXiv](https://arxiv.org/abs/2410.02675)
   * Sitzmann et al. (2020) — *Implicit Neural Representations with Periodic Activation Functions (SIREN)* (*NeurIPS 2020*) · [PDF](papers/sitzmann2020_siren.pdf) · [arXiv](https://arxiv.org/abs/2006.09661)
   * Miyato et al. (2025) — *Artificial Kuramoto Oscillatory Neurons (AKOrN)* (*ICLR 2025 Oral*) · [PDF](papers/miyato2025_akorn.pdf) · [arXiv](https://arxiv.org/abs/2410.13821)
   * Xiao, Wang, Han, Shan, & Li (2026) — *Kuramoto Oscillatory Phase Encoding (KoPE)* (*ICML 2026*) · [PDF](papers/xiao2026_kope.pdf) · [arXiv](https://arxiv.org/abs/2604.07904)
