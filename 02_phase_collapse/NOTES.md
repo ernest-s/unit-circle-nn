@@ -1,7 +1,7 @@
-# Gap 02 Research Plan: Deep $S^1$ Trainability, Critical Initialization, Toroidal Normalization & Fast Kuramoto Alternatives
+# Gap 02 Research Plan: Deep $S^1$ Trainability, Critical Initialization & Signal Propagation
 
 **Project Type:** Independent Classical ML Side Project  
-**Status:** Planned — Gate Experiment Defined  
+**Status:** Planned (revised after review): initialization study first, 20-layer training gate deferred  
 **Date:** December 2026
 
 ---
@@ -16,10 +16,10 @@ Meanwhile, recent oscillatory architectures such as **AKOrN** (Miyato et al., IC
 Before training a single model, mean-field theory (Poole et al., 2016; Schoenholz et al., 2017) gives an exact closed-form prediction for a deep feedforward $S^1$ stack without skip connections:
 
 ```math
-\mathbf{a}^{(\ell+1)} = W^{(\ell)} \mathbf{v}^{(\ell)} + \mathbf{b}^{(\ell)}, \qquad \mathbf{v}^{(\ell)} = \begin{pmatrix}\cos \mathbf{a}^{(\ell)} \\ \sin \mathbf{a}^{(\ell)}\end{pmatrix} \in \mathbb{R}^{2H}, \qquad W^{(\ell)}_{ij} \sim \mathcal{N}\!\left(0, \frac{\sigma_w^2}{2H}\right)
+\mathbf{a}^{(\ell+1)} = W^{(\ell)} \mathbf{v}^{(\ell)} + \mathbf{b}^{(\ell)}, \qquad \mathbf{v}^{(\ell)} = \begin{pmatrix}\cos \mathbf{a}^{(\ell)} \\ \sin \mathbf{a}^{(\ell)}\end{pmatrix} \in \mathbb{R}^{2H}, \qquad W^{(\ell)}_{ij} \sim \mathcal{N}\left(0, \frac{\sigma_w^2}{2H}\right)
 ```
 
-1. **Exact unit norm & constant pre-activation variance:** Because $`\cos^2 a_j + \sin^2 a_j = 1`$ for every neuron, $`\frac{1}{2H}\|\mathbf{v}^{(\ell)}\|_2^2 = \frac{1}{2}`$ identically at every depth, so pre-activation variance never explodes or vanishes: $`q^{(\ell+1)} = \frac{\sigma_w^2}{2} + \sigma_b^2`$.
+1. **Exact unit norm & constant pre-activation variance:** Because $`\cos^2 a_j + \sin^2 a_j = 1`$ for every neuron, $`\frac{1}{2H}\Vert \mathbf{v}^{(\ell)} \Vert_2^2 = \frac{1}{2}`$ identically at every depth, so pre-activation variance never explodes or vanishes: $`q^{(\ell+1)} = \frac{\sigma_w^2}{2} + \sigma_b^2`$.
 2. **Exact state-independent Jacobian multiplier ($`\chi_1`$):** For a single $S^1$ neuron, $`\Vert d\mathbf{v}_j / da_j \Vert_2^2 = \sin^2 a_j + \cos^2 a_j = 1`$ **identically for every $`a_j \in \mathbb{R}`$** (unlike `tanh`, `ReLU`, or even scalar `cos`, whose derivatives vary with the pre-activation). Summing over $H$ incoming phase units gives the exact layerwise gradient/perturbation multiplier:
 
 ```math
@@ -29,118 +29,139 @@ Before training a single model, mean-field theory (Poole et al., 2016; Schoenhol
 3. **Exact two-input correlation map (phase collapse vs. frequency explosion):** Let $`c^{(\ell)} = \frac{1}{H}\sum_{j=1}^H \cos(a_j^{(\ell)}(x) - a_j^{(\ell)}(x'))`$ be the cosine similarity between two inputs at layer $\ell$. Because $`\frac{1}{H}\Vert \mathbf{v}^{(\ell)}(x) - \mathbf{v}^{(\ell)}(x') \Vert_2^2 = 2(1 - c^{(\ell)})`$, the Gaussian pre-activation difference has variance $`\sigma_w^2(1 - c^{(\ell)})`$, yielding:
 
 ```math
-c^{(\ell+1)} = \mathbb{E}\!\left[\cos\big(a^{(\ell+1)}(x) - a^{(\ell+1)}(x')\big)\right] = \exp\!\left(-\chi_1\big(1 - c^{(\ell)}\big)\right), \qquad \chi_1 = \frac{\sigma_w^2}{2}
+c^{(\ell+1)} = \mathbb{E}\left[\cos\big(a^{(\ell+1)}(x) - a^{(\ell+1)}(x')\big)\right] = \exp\left(-\chi_1\big(1 - c^{(\ell)}\big)\right), \qquad \chi_1 = \frac{\sigma_w^2}{2}
 ```
 
 This single equation predicts three sharp regimes:
-* **Ordered / Phase Collapse ($`\chi_1 < 1`$, $`\sigma_w < \sqrt{2}`$):** $c = 1$ is globally attracting; all inputs collapse to identical phases exponentially fast and gradients vanish as $`\chi_1^L`$. (Note: standard PyTorch `init = 1.0` uniform weights have $`\sigma_w^2 = 1/3 \implies \chi_1 = 1/6`$, which dies completely by $L = 10$.)
-* **Chaotic / Frequency Explosion ($`\chi_1 > 1`$, $`\sigma_w > \sqrt{2}`$):** $c = 1$ is unstable; nearby inputs decorrelate to $c^* < 1$ and gradients explode as $`\chi_1^L`$.
-* **Criticality / Edge of Chaos ($`\chi_1 = 1`$, $`\sigma_w = \sqrt{2}`$):** $`W_{ij} \sim \mathcal{N}(0, 1/H)`$ (or $`\mathcal{U}[-\sqrt{3/H}, \sqrt{3/H}]`$) places the network at exact criticality with polynomial correlation decay $`1 - c^{(\ell)} \sim 2/\ell`$ and unit expected gradient norm at any depth—matching SIREN's hidden-layer scaling (Sitzmann et al., 2020) for scalar sine, but with zero state-dependent derivative variance.
+* **Ordered / Phase Collapse ($`\chi_1 \lt 1`$, $`\sigma_w \lt \sqrt{2}`$):** $c = 1$ is globally attracting; all inputs collapse to identical phases exponentially fast and squared gradient norms vanish as $`\chi_1^L`$. (Note: standard PyTorch `init = 1.0` uniform weights have $`\sigma_w^2 = 1/3 \implies \chi_1 = 1/6`$, so the gradient norm shrinks by a factor of about 0.4 per layer.)
+* **Chaotic / Frequency Explosion ($`\chi_1 \gt 1`$, $`\sigma_w \gt \sqrt{2}`$):** $c = 1$ is unstable; nearby inputs decorrelate to $`c^{\ast} \lt 1`$ and squared gradient norms explode as $`\chi_1^L`$.
+* **Criticality / Edge of Chaos ($`\chi_1 = 1`$, $`\sigma_w = \sqrt{2}`$):** $`W_{ij} \sim \mathcal{N}(0, 1/H)`$ (or $`\mathcal{U}[-\sqrt{3/H}, \sqrt{3/H}]`$) places the network at exact criticality with polynomial correlation decay $`1 - c^{(\ell)} \sim 2/\ell`$ and unit expected gradient norm at any depth—matching SIREN's hidden-layer scaling (Sitzmann et al., 2020) for scalar sine.
 
-### Three Confounders That Must Be Controlled Upfront
-1. **Critical init alone vs. Toroidal Normalization:** Does controlling the within-layer Kuramoto order parameter $`R = \vert \frac{1}{H}\sum_j e^{i a_j} \vert`$ (re-centering the circular mean phase and/or scaling pre-activation phase spread) add **anything** beyond critical initialization ($`\sigma_w = \sqrt{2}`$) or standard pre-activation `LayerNorm`?
-2. **Scalar `cos` and Euclidean controls:** Critical `ReLU` (He init, $`\sigma_w = \sqrt{2}`$), critical `cos` (SIREN init, $`\sigma_w = \sqrt{2}`$), and `LayerNorm`-stabilized `GELU`/`ReLU` also sit at or near criticality. Deep trainability of `s1` is only interesting beyond theory if `s1` (with critical init or Toroidal Norm) matches or beats those baselines at depth $L = 20$ without skip connections.
-3. **Skip connections hide depth pathology:** Adding standard residual skip connections makes almost any 20-layer network trainable on Fashion-MNIST. The Gate therefore tests **plain 20-layer feedforward stacks without skip connections** first (with an $L = 20$ residual network and $L = 3$ shallow MLP reported as references), and defers the iterative Kuramoto (AKOrN) comparison to Step 4 only if deep feedforward $S^1$ proves genuinely competitive.
+### The Same Theory Holds for Plain `cos`
+With a phase bias drawn uniformly from the circle, averaging over the bias gives $`\mathbb{E}[\cos a \cos a'] = \frac{1}{2}\mathbb{E}[\cos(a - a')]`$ and $`\mathbb{E}[\sin^2 a] = \frac{1}{2}`$. A wide `cos` network therefore has **the same correlation map and the same $`\chi_1 = \sigma_w^2/2`$** as the $S^1$ network. The theory explains how to make deep $S^1$ networks trainable, but gives no reason to expect them to beat `cos`. The only predicted difference is at finite width: the $S^1$ derivative has constant norm, so gradients should vary less between random initializations.
 
-**Core Research Question:** Does exact critical initialization ($`\chi_1 = 1`$) and/or **Toroidal Normalization** make 20-layer skip-free $S^1$ networks trainable without phase collapse or frequency explosion—and do they outperform parameter-matched 20-layer `cos`, `ReLU`, `GELU`, and `tanh` networks (with critical init or `LayerNorm`)?
+### What Was Known Before This Plan Was Fixed
+A small pilot at initialization, with no training: 20 hidden layers, 32 Fashion-MNIST validation images scaled to equal norm, 20 random initializations, width 94 for $S^1$ and 128 for `cos`. $c$ is the mean cosine similarity between different inputs, $R$ is the Kuramoto order parameter across units within one input, and the last two columns describe the gradient norm at layer 1 divided by that at layer 20.
+
+| Network | $c$ at layer 5 | $c$ at layer 20 | $R$ at layer 20 | Gradient ratio (median) | Spread of its log |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| $S^1$, critical, random bias | 0.769 | 0.923 | 0.097 | 1.01 | 0.18 |
+| `cos`, critical, random bias | 0.773 | 0.931 | 0.061 | 0.86 | 0.28 |
+| $S^1$, PyTorch default | 1.000 | 1.000 | 0.101 | 4.0e-8 | 0.35 |
+| $S^1$, critical, `ToroidalNorm` (centering only) | 0.338 | 0.206 | 0.091 | 2.6e3 | 0.84 |
+| $S^1$, `LayerNorm` after the random bias | 1.000 | 1.000 | 0.586 | 8.5e-7 | 0.47 |
+| $S^1$, `LayerNorm` before the random bias | 0.795 | 0.927 | 0.094 | 0.96 | 0.37 |
+| `cos`, `LayerNorm` before the random bias | 0.781 | 0.928 | 0.070 | 0.89 | 0.41 |
+
+The correlation map matched simulation over 32 layers with a mean absolute error of about 0.01. This led to three changes:
+
+1. **$R$ does not measure phase collapse.** It compares units within one input, while collapse means different inputs reaching the same phases. $R$ is about 0.10 in both the healthy and the fully collapsed network. This plan uses $c$ instead.
+2. **`ToroidalNorm` is dropped as a proposed method.** The original version subtracted the circular mean phase and divided by a spread computed from $R$.
+   * With random phases $R$ is close to zero, so the mean angle is poorly defined and changes sharply with the input. Centering made gradients about 2,600 times larger over 20 layers.
+   * The mean angle jumps by $`2\pi`$ at its branch cut. After dividing by the spread, that is no longer a full turn, so the output jumps too. The layer is not singularity-free.
+3. **`LayerNorm` must come before the random phase bias.** Applied after it, the bias dominates the variance, the effective $`\chi_1`$ falls to about 0.23, and the network collapses. That would have been an unfair baseline.
+
+A single short training check (6 epochs, validation data only, four learning rates) also showed that $S^1$ with the default initialization reached at most 21% accuracy, against 87% with the critical one.
+
+**Core Research Question:** Does the mean-field theory correctly predict signal propagation in deep $S^1$ networks at finite width, and does $S^1$ differ from plain `cos` in any way that could matter for training?
 
 ---
 
 ## 2. Fairness Rules (Carried Over from Gaps 04–06)
 
-1. **Matched parameter counts (within 1%):** At depth $L = 20$ on Fashion-MNIST (`784 -> H -> ... -> H -> 10`), match total trainable parameters across all models, including `LayerNorm` and `ToroidalNorm` affine parameters. Because `s1` outputs $`2H_s`$ channels per hidden layer, its width $`H_s`$ is reduced by roughly $`1/\sqrt{2}`$ (e.g., baseline $H = 128 \implies$ ~413K params; `s1` width $`H_s \approx 93 \implies$` ~413K params).
-2. **Strict skip-free isolation in the gate:** No residual shortcuts in the primary $L = 20$ models, so signal propagation genuinely depends on the activation, initialization, and normalization. Include a shallow $L = 3$ `relu` and an $L = 20$ `gelu_res` as reference anchors only.
-3. **Interior-verified tuning on separate seeds:** Tune `lr` and `wd` (and `init_scale` for non-critical baselines, or perturbation around $\sigma_w = \sqrt{2}$ for critical models—explicitly logging whether tuned `init_scale` stays near $\sqrt{2}$!) on validation seeds `100, 101` until `interior == True`; evaluate on fresh seeds `0..4`. Never read test data during tuning.
-4. **Separate theory check from accuracy gate:** Measure forward correlation $`c^{(\ell)}`$, Kuramoto order parameter $`R^{(\ell)}`$, and backward gradient norm ratio $`\Vert \nabla_{\mathbf{a}^{(1)}} \mathcal{L} \Vert / \Vert \nabla_{\mathbf{a}^{(L)}} \mathcal{L} \Vert`$ at initialization *and* during training so any accuracy failure can be diagnosed immediately.
-5. **Fixed training budget:** Same 55k / 5k / 10k Fashion-MNIST split as Gap 05, AdamW with cosine decay, 25 epochs, batch size 256, weight decay on weight matrices only. Diverged / NaN runs count as 10% (chance) accuracy.
+1. **Matched parameter counts (within 1%):** for 20 hidden layers on Fashion-MNIST, `cos` at $H = 128$ has 415,498 parameters and `s1` at $`H_s = 94`$ has 413,234 (0.5% fewer; a width of 93 would be 2.5% fewer). Models with `LayerNorm` have extra parameters and get their own widths.
+2. **Same treatment for `s1` and `cos`:** both use critical weights, a uniform random phase bias, and `LayerNorm` before that bias when it is used.
+3. **No skip connections,** because they hide the effects being studied.
+4. **Theory is judged separately from accuracy.** The initialization study makes no claim about trained performance.
 
 ---
 
 ## 3. Experimental Suite
 
-### Experiment 1 (Gate — Mechanism + Deep Trainability at $L = 20$, Skip-Free)
-**Part 1A — Analytical Mean-Field Verification (at init, zero training, ~1 minute):**
-* Sweep depth $`L \in \lbrace 1, 2, \dots, 32 \rbrace`$ and weight scale $`\sigma_w \in \lbrace 0.8, 1.1, \sqrt{2}, 1.8, 2.5 \rbrace`$ at width $H = 256$ for `s1` and `cos` on real Fashion-MNIST input pairs.
-* Verify empirical $`c^{(\ell)}`$ against the closed-form recurrence $`c^{(\ell+1)} = \exp(-(\sigma_w^2/2)(1 - c^{(\ell)}))`$, verify backward gradient norm scaling $`\chi_1^L`$, and measure within-layer Kuramoto order parameter $`R^{(\ell)}`$.
+### Experiment 1 (Run Now): Initialization Study, No Training
+Takes a few minutes. It repeats the pilot with new random initializations, more widths and more weight scales.
 
-**Part 1B — 20-Layer Skip-Free Trainability Gate on Fashion-MNIST (~1.5–2 hours on Apple M1):**
-* Train 20-layer skip-free MLPs (`L = 20`, ~413K params, 25 epochs) across 8 models (see Section 4) on 5 fresh seeds.
-* **Diagnostics logged at epochs 0, 1, 5, 25:** per-layer $`c^{(\ell)}`$, $`R^{(\ell)}`$, gradient norm ratio layer 1 / layer 20, train accuracy, and test accuracy.
-* **Secondary depth stress test (same script, 3 seeds):** Check whether the winning critical/normalized `s1` and best baseline still train at $L = 32$ without skip connections.
+* **Sweep:** depth 1 to 32, $`\sigma_w \in \lbrace 0.8, 1.1, \sqrt{2}, 1.8, 2.5 \rbrace`$, widths 64, 128, 256 and 512, for `s1` and `cos`, on 64 Fashion-MNIST validation images scaled to equal norm. 50 initializations per setting, with seeds not used in the pilot.
+* **Parameter-matched comparison:** `s1` at width 94 against `cos` at width 128, at 20 layers.
+* **Measured:** $`c^{(\ell)}`$, $`R^{(\ell)}`$, and the gradient norm at layer 1 divided by that at the last layer (median and spread of its log).
+* **Normalization check:** `LayerNorm` before and after the random bias, and `ToroidalNorm` centering, to confirm the pilot.
 
-### Experiment 2 (Step 4 — Only if Gate Passes): Feedforward $S^1$ vs. Iterative Kuramoto (AKOrN)
-If deep feedforward $S^1$ (or Toroidal Norm) passes the gate, test the second half of the Gap 02 hypothesis on a compact benchmark where iterative Kuramoto synchronization is known to matter (Miyato et al., 2025):
-* **Task:** **4×4 Mini-Sudoku constraint satisfaction** (or **corrupted/noisy Fashion-MNIST-C** robustness, matching AKOrN's CIFAR-10-C evaluation at M1 scale).
-* **Comparison:** Parameter-matched deep feedforward `s1` stack ($L$ layers, 1 forward step/layer) vs. shallow **AKOrN-style iterative Kuramoto network** ($T \in \lbrace 4, 8, 16 \rbrace$ Euler steps per block) vs. `cos_ln` and `gelu_res`, measuring both **test accuracy** and **wall-clock inference latency / FLOPs**.
-* Details (exact dataset size, Sudoku board split, AKOrN $N$-dim sphere update, and pass/fail margins) will be fixed in a pre-registered addendum before running Step 4.
+### Experiment 2 (Deferred): 20-Layer Training Gate on Fashion-MNIST
+**Runs only if Gap 03 finds an advantage for $S^1$.** Without one, there is little reason to make $S^1$ networks deep, and the theory above predicts no advantage over `cos`.
+
+* **Training:** same split and optimizer as Gap 05 (55k / 5k / 10k, AdamW with cosine decay, 25 epochs, batch size 256). Diverged runs count as 10% accuracy.
+* **Tuning:** `lr`, `wd` and `init_scale` on seeds `100, 101`, on validation accuracy only, until the best setting is inside the grid. Evaluation on seeds `0..4`.
+* **Time:** about 2.5 to 3 hours on an Apple M1, from a measured 14 seconds per run (18 runs at once) and about 40 settings per model.
+
+### Experiment 3 (Only if Experiment 2 Passes): Comparison with Iterative Kuramoto Networks
+Compare a deep $S^1$ stack with an AKOrN-style network (Miyato et al., 2025) at equal parameters, on accuracy and inference time. Task, sizes and margins will be fixed before running.
 
 ---
 
-## 4. Models Compared (Gate: $L = 20$, Skip-Free, ~413K Params)
+## 4. Models Compared
 
-| Model | Hidden Layer | Init / Norm | Role | Stage |
+| Model | Hidden layer | Initialization | Role | Experiment |
 | :--- | :--- | :--- | :--- | :---: |
-| **`s1_naive`** | `Linear -> [cos, sin]` | Default PyTorch uniform (`init = 1`, $`\chi_1 \approx 1/6`$) | Collapse sanity check (expected to fail) | Gate |
-| **`s1_crit`** | `Linear -> [cos, sin]` | Critical $`\sigma_w = \sqrt{2}`$ ($`\chi_1 = 1`$), uniform random phase bias | Mean-field critical $S^1$ | Gate |
-| **`s1_tnorm`** | `Linear -> ToroidalNorm -> [cos, sin]` | Critical init + phase centering & spread control | Proposed Toroidal Norm | Gate |
-| **`s1_ln`** | `Linear -> LayerNorm -> [cos, sin]` | Critical init + standard `LayerNorm` on pre-activation phases | Ablation: `ToroidalNorm` vs. `LayerNorm` | Gate |
-| **`cos_crit`** | `Linear -> cos` | SIREN/critical $`\sigma_w = \sqrt{2}`$, random phase bias | Scalar periodic control (no 2D tax) | Gate |
-| **`cos_ln`** | `Linear -> LayerNorm -> cos` | Critical init + standard `LayerNorm` | Normalized scalar periodic control | Gate |
-| **`relu_he`** | `Linear -> ReLU` | He init ($`\sigma_w = \sqrt{2}`$, $`\chi_1 = 1`$) | Critical Euclidean baseline | Gate |
-| **`relu_ln`** | `Linear -> LayerNorm -> ReLU` | He init + standard `LayerNorm` | Normalized Euclidean baseline | Gate |
-| **`gelu_ln`** | `Linear -> LayerNorm -> GELU` | Standard `LayerNorm` + `GELU` | Modern smooth Euclidean baseline | Gate |
-| *Refs (not in gate)* | `L=3 relu` and `L=20 gelu_res` | Standard | Ceiling anchors for Fashion-MNIST | Gate |
+| **`s1_crit`** | `Linear -> + bias -> [cos, sin]` | Critical | Primary $S^1$ model | 1, 2 |
+| **`cos_crit`** | `Linear -> + bias -> cos` | Critical | Same theory, without the pair | 1, 2 |
+| `s1_ln` | `Linear -> LayerNorm -> + bias -> [cos, sin]` | Critical | Normalized $S^1$ | 1, 2 |
+| `cos_ln` | `Linear -> LayerNorm -> + bias -> cos` | Critical | Normalized `cos` | 1, 2 |
+| `s1_naive` | `Linear -> [cos, sin]` | PyTorch default | Shows the collapse | 1, 2 (diagnostic) |
+| `s1_tnorm` | `Linear -> + bias -> centering -> [cos, sin]` | Critical | Confirms the pilot | 1 |
+| `relu_he` | `Linear -> ReLU` | He | Critical ReLU | 2 |
+| `relu_ln` | `Linear -> LayerNorm -> ReLU` | He | Normalized ReLU | 2 |
+| `gelu_ln` | `Linear -> LayerNorm -> GELU` | He | Smooth baseline | 2 |
+| `tanh_crit` | `Linear -> tanh` | Critical for `tanh` | Bounded baseline | 2 |
+| *References* | 3-layer `relu`, 20-layer `gelu_res` | Standard | Not in the gate | 2 |
 
-**Exact definition of `ToroidalNorm(a)` (differentiable, singularity-free):**
-Given pre-activation phases $`\mathbf{a} \in \mathbb{R}^H`$ for a single sample, compute the circular mean $`\bar{\theta} = \operatorname{atan2}(\sum_j \sin a_j, \sum_j \cos a_j)`$ and Kuramoto order parameter $`R = \frac{1}{H}\sqrt{(\sum_j \cos a_j)^2 + (\sum_j \sin a_j)^2} \in [0, 1]`$:
-1. **Center on the circle:** $`\tilde{a}_j = a_j - \bar{\theta}`$ (removes coherent global phase drift without Euclidean wrap discontinuities; if $R < 10^{-6}$, skip centering smoothly via $`a_j - \frac{R}{R + \epsilon}\bar{\theta}`$).
-2. **Control phase spread (variance / circular dispersion):** scale by a learnable gain $`\gamma`$ normalized by the circular standard deviation proxy $`\sigma_{\text{circ}} = \sqrt{-2\ln(\max(R, e^{-2})) + \epsilon}`$ (or directly by pre-activation RMS, compared cleanly against `s1_ln` which uses standard Euclidean `LayerNorm` on $`\mathbf{a}`$!).
-*Note the built-in falsification:* comparing `s1_tnorm` head-to-head against `s1_ln` tests directly whether circle-aware normalization beats plain `LayerNorm` on the pre-activation angles.
+"Bias" means a phase bias drawn uniformly from $`[0, 2\pi)`$. "Critical" means $`\sigma_w = \sqrt{2}`$ for `s1` and `cos`.
 
 ---
 
-## 5. Falsifiable Hypotheses & Gate Criteria
+## 5. Falsifiable Hypotheses & Decision Rules
 
-"Better" means **at least +0.50 percentage points** higher median test accuracy across 5 fresh seeds **and** a win on **at least 4 of 5 paired seeds** (same Fashion-MNIST threshold as Gap 05).
+### Experiment 1: Theory Checks
+The pilot suggests that all of these will hold, so this is a confirmation, not a blind test.
 
-### Primary (these decide the gate)
-* **P1 (Mechanism & Trainability):**
-  1. At initialization ($L = 1\dots 32$), empirical `s1_crit` correlation $`c^{(\ell)}`$ matches the closed-form map $`\exp(-(1 - c^{(\ell-1)}))`$ within 0.03 MAE, and its layer-1/layer-20 gradient norm ratio stays within $`[0.2, 5.0]`$ (while `s1_naive` collapses below $`10^{-4}`$ and fails to train above 20% accuracy).
-  2. At $L = 20$ skip-free on Fashion-MNIST, `s1_crit` or `s1_tnorm` trains reliably (median test accuracy **within 1.5 pp** of the $L = 3$ `relu` anchor, ~88.5%+).
-* **P2 (Advantage over controls at $L = 20$, skip-free):**
-  * **P2a (Toroidal Norm vs. baselines):** `s1_tnorm` is **better** (+0.50 pp, 4/5 seeds) than **both** `s1_crit` (proving Toroidal Norm adds value over critical init) **and** `s1_ln` (proving circular normalization beats standard `LayerNorm`).
-  * **P2b ($S^1$ vs. scalar baselines):** The best $S^1$ model (`s1_crit`, `s1_tnorm`, or `s1_ln`) is **better** than or statistically tied with (not worse by more than 0.50 pp than) the best of `cos_crit`, `cos_ln`, `relu_he`, `relu_ln`, and `gelu_ln`—and beats `cos_crit`/`cos_ln` if claiming an $S^1$-specific win.
+* **T1 (Correlation map):** at every tested width and weight scale, the mean absolute error over 32 layers between $`c^{(\ell)}`$ and the closed-form map is at most 0.03 (median over initializations). The map starts from the measured value at layer 1.
+* **T2 (Stable gradients):** at 20 layers, the median gradient ratio of `s1_crit` is between 0.2 and 5.
+* **T3 (Same as `cos`):** at equal width, the median $`c^{(\ell)}`$ of `s1_crit` and `cos_crit` differ by at most 0.03 at every depth.
+* **T4 (Less gradient variation):** the spread of the log gradient ratio is smaller for `s1_crit` than for `cos_crit`, both at equal width and at equal parameters.
 
-### Secondary (reported, do not decide the gate)
-* **H1 (Lower gradient variance than scalar `cos`):** At init ($L = 20$), `s1_crit` has lower run-to-run and batch-to-batch log-gradient-norm variance than `cos_crit` because $`\Vert d\mathbf{v}/da \Vert^2 = 1`$ is constant rather than fluctuating as $`\sin^2 a`$.
-* **H2 (Depth $L = 32$ stress test):** Report whether `s1_crit` / `s1_tnorm` continues training at $L = 32$ skip-free and how it compares to `cos_crit` and `relu_he`.
-* **H3 (Training dynamics of $R$):** Track whether the Kuramoto order parameter $`R^{(\ell)}`$ actually drifts upward (phase collapse) during training in `s1_crit`, or stays near $`1/\sqrt{H}`$ without normalization.
+| Result | Conclusion |
+| :--- | :--- |
+| T1, T2 and T3 hold | The theory works, and `cos` shares it. T4 says whether $S^1$ has any advantage at initialization |
+| T1 or T2 fails | The theory is not accurate enough at these widths. Report where it breaks down |
+| T1 and T2 hold, T3 fails | $S^1$ and `cos` differ at finite width. Reconsider running Experiment 2 |
 
-### Gate Decision Rule (fixed before any evaluation run)
+T4 alone is not a practical advantage. That would need Experiment 2.
 
-| P1 (Trainability) | P2a (`ToroidalNorm`) | P2b ($S^1$ competitive vs. `cos`/`ReLU`/`GELU`) | Conclusion | Next |
-| :---: | :---: | :---: | :--- | :--- |
-| Pass | Pass | Pass | Strong positive: critical init + Toroidal Norm gives a real deep-$S^1$ win | Proceed to Step 4 (AKOrN comparison) |
-| Pass | Fail | Pass | Critical init / standard `LayerNorm` suffices; Toroidal Norm is unnecessary | Optionally run Step 4 with `s1_crit` / `s1_ln` |
-| Pass | Any | Fail (loses to `cos` / `ReLU` / `GELU`) | Theory confirmed (deep $S^1$ trains cleanly), but no practical advantage over baselines | Stop and write up as mixed/negative |
-| Fail | — | — | Mean-field critical init fails to make $L=20$ $S^1$ trainable | Stop and diagnose/write up as negative |
+### Experiment 2: Training Gate (Only if It Runs)
+"Better" means at least **0.50 points** higher median test accuracy **and** a win on at least 4 of 5 paired seeds.
+
+* **P1 (Trainability):** median accuracy of `s1_crit` is within 1.5 points of the 3-layer `relu` reference.
+* **P2 (Advantage):** `s1_crit` is better than **all six** baselines: `cos_crit`, `cos_ln`, `relu_he`, `relu_ln`, `gelu_ln` and `tanh_crit`.
+
+| P1 | P2 | Conclusion | Next |
+| :---: | :---: | :--- | :--- |
+| Pass | Pass | Deep $S^1$ networks have a real advantage | Experiment 3 |
+| Pass | Fail | Deep $S^1$ networks train, but without an advantage. A tie with `cos` counts here | Stop and write up as negative |
+| Fail | Any | Critical initialization is not enough | Stop and write up as negative |
+
+`s1_crit` is the only primary $S^1$ model. `s1_ln` and `s1_naive` are reported but do not decide the gate.
 
 ---
 
 ## 6. Execution Plan
 
-1. **Read prior art first:** Check **Sitzmann et al. (2020)** (`../papers/sitzmann2020_siren.pdf`, Section 3.2 & Supplement on deep sine init), **Poole et al. (2016)** (`../papers/poole2016_transient_chaos.pdf`), **Schoenholz et al. (2017)** (`../papers/schoenholz2017_deep_information_propagation.pdf`), **Parascandolo et al. (2017)**, and **Miyato et al. (2025)** (`../papers/miyato2025_akorn.pdf`). Confirm whether the exact $S^1$ correlation map $`c^{(\ell+1)} = \exp(-(\sigma_w^2/2)(1 - c^{(\ell)}))`$ or Toroidal Normalization already appears in these papers.
-2. **Build `deep_s1_lib.py` + `test_deep_s1_lib.py`:**
-   * Reuse the Fashion-MNIST loader and batched AdamW training engine from Gap 05 (`05_phase_quantization/quant_lib.py`).
-   * Unit tests:
-     * Verify `s1_crit` init variance and exact unit-norm layer output ($`\frac{1}{2H}\Vert\mathbf{v}^{(\ell)}\Vert^2 = \frac{1}{2}`$).
-     * Verify `ToroidalNorm` is smooth and finite when $`R \to 0`$ (uniformly spaced phases around the circle) and when $`R \to 1`$ (identical phases).
-     * Verify parameter counts match within 1% across all $L = 20$ models.
-     * Verify batched runs match independent `torch.optim.AdamW` runs and tuning never reads test data.
-3. **Run Experiment 1A (mean-field curves at init, ~1 min) and Experiment 1B (Gate at $L = 20$, ~1.5–2 hours on Apple M1):**
-   * Save raw CSVs/JSONs to `results/` and summarize in `gate_experiments.ipynb`.
-   * Apply the Gate Decision Rule without moving the goalposts.
-4. **If the gate passes:** Pre-register and run Experiment 2 (feedforward $S^1$ vs. iterative AKOrN).
+1. **Read prior art first:** Poole et al. (2016), Schoenholz et al. (2017), Sitzmann et al. (2020, initialization sections) and Parascandolo et al. (2017). Also check work on random Fourier features (Rahimi & Recht, 2007) and deep kernels (Duvenaud et al., 2014): the correlation map is a Gaussian kernel applied repeatedly, so it may already be known. Do not claim it as new before checking.
+2. **Build `deep_s1_lib.py` and `test_deep_s1_lib.py`,** with these tests:
+   * weight variance, and unit norm of every $S^1$ output;
+   * parameter counts within 1%;
+   * the gradient ratio against a direct `torch.autograd` calculation;
+   * `LayerNorm` applied before the phase bias.
+3. **Run Experiment 1** and summarize it in `init_experiments.ipynb`.
+4. **Experiment 2 only if Gap 03 passes.** Otherwise mark the training part "not pursued", with the reason.
 
 Results go in this file under [`## 8. Results`](#8-results), whichever way they turn out.
 
@@ -154,9 +175,11 @@ Results go in this file under [`## 8. Results`](#8-results), whichever way they 
 4. **Sitzmann, V., Martel, J. N. P., Bergman, A. W., Lindell, D. B., & Wetzstein, G. (2020).** *Implicit Neural Representations with Periodic Activation Functions (SIREN).* **NeurIPS 2020**. [PDF](../papers/sitzmann2020_siren.pdf) · [arXiv:2006.09661](https://arxiv.org/abs/2006.09661)
 5. **Miyato, T., Löwe, S., Geiger, A., & Welling, M. (2025).** *Artificial Kuramoto Oscillatory Neurons (AKOrN).* **ICLR 2025 Oral**. [PDF](../papers/miyato2025_akorn.pdf) · [arXiv:2410.13821](https://arxiv.org/abs/2410.13821)
 6. **Xiao, W., Wang, Y., Han, J., Shan, S., & Li, Y. (2026).** *Kuramoto Oscillatory Phase Encoding (KoPE).* **ICML 2026**. [PDF](../papers/xiao2026_kope.pdf) · [arXiv:2604.07904](https://arxiv.org/abs/2604.07904)
+7. **Rahimi, A., & Recht, B. (2007).** *Random Features for Large-Scale Kernel Machines.* **NeurIPS 2007**.
+8. **Duvenaud, D., Rippel, O., Adams, R. P., & Ghahramani, Z. (2014).** *Avoiding pathologies in very deep networks.* **AISTATS 2014**. [arXiv:1402.5836](https://arxiv.org/abs/1402.5836)
 
 ---
 
 ## 8. Results
 
-*Pending execution of Step 1 (prior-art check) and Step 3 (Gate).*
+*Pending. Only the pilot in section 1 has been run.*

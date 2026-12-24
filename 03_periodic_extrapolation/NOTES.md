@@ -1,7 +1,7 @@
 # Gap 03 Research Plan: Out-of-Domain Periodic & Coupled-Oscillator Extrapolation
 
 **Project Type:** Independent Classical ML Side Project  
-**Status:** Planned — Gate Experiment Defined  
+**Status:** Planned (revised after review): feasibility check first, gate only if it passes  
 **Date:** December 2026
 
 ---
@@ -21,7 +21,7 @@ Notice a crucial equivalence on a 1D time input $t \in \mathbb{R}$:
 * On **phase-modulated (FM) waves and coupled non-linear oscillators**, however, the signal is a **composition of phases**, not a sparse sum of harmonics:
 
 ```math
-f_{\text{FM}}(t) = \cos\!\big(\omega_1 t + \beta_1 \sin(\omega_2 t + \phi_2)\big) + 0.5\,\sin\!\big(\omega_3 t + \beta_2 \cos(\omega_1 t + \phi_1)\big)
+f_{\text{FM}}(t) = \cos\big(\omega_1 t + \beta_1 \sin(\omega_2 t + \phi_2)\big) + 0.5\sin\big(\omega_3 t + \beta_2 \cos(\omega_1 t + \phi_1)\big)
 ```
 
 By the Jacobi–Anger expansion, an FM wave contains infinitely many sidebands $`\omega_1 + m\omega_2`$ ($m \in \mathbb{Z}$), and a **winding-preserving $S^1$ residual layer** (`s1_res`):
@@ -30,15 +30,37 @@ By the Jacobi–Anger expansion, an FM wave contains infinitely many sidebands $
 \theta_j^{(0)}(t) = \omega_j t + b_j, \qquad \theta_j^{(\ell+1)} = \theta_j^{(\ell)} + g_j \sum_{k=1}^{H} \left(A_{jk}\cos\theta_k^{(\ell)} + B_{jk}\sin\theta_k^{(\ell)}\right)
 ```
 
-has **exact phase-modulation inductive bias**—composing a linear carrier phase $`\omega_j t`$ with bounded trigonometric phase perturbations, while keeping hidden frequency growth controlled via small hidden-layer gain $`g_j`$ (preventing the chaotic frequency explosion that causes deep periodic networks to overfit the training window and blow up OOD).
+has **exact phase-modulation inductive bias**. In fact, one such layer with three units computes $`f_{\text{FM}}`$ exactly, so this task is built to suit `s1_res`. A win there would show that the skip connection fits the task, not that the circle helps, unless `s1_res` also beats the same skip with cosine only (`cos_res`). The layer works by composing a linear carrier phase $`\omega_j t`$ with bounded trigonometric phase perturbations, while keeping hidden frequency growth controlled via small hidden-layer gain $`g_j`$ (preventing the chaotic frequency explosion that causes deep periodic networks to overfit the training window and blow up OOD).
 
-### Four Confounders That Must Be Controlled Upfront
-1. **Equal frequency-scale tuning (`w0`):** Fixing SIREN's $\omega_0 = 30$ while tuning `s1`'s input frequency scale is unfair. Every periodic and Fourier baseline (`rff_relu`, `lff_relu`, `snake`, `siren`, `cos_rand`, `s1_stack`, `s1_res`) tunes its input frequency scale `w0` on the exact same lattice.
-2. **Leakage-free temporal validation split:** Tuning on *interpolation* points inside $`[0, T_{\text{train}}]`$ rewards high-frequency memorization that collapses OOD; tuning on the *test* extrapolation horizon is test leakage. Every model is therefore tuned on a **near-future validation horizon** $`(T_{\text{train}}, 1.5\,T_{\text{train}}]`$ on validation seeds `100, 101`, and evaluated untouched on the **far-future test horizon** $`(1.5\,T_{\text{train}}, 3.5\,T_{\text{train}}]`$ on fresh seeds `0..4`.
-3. **Non-chaotic oscillator guarantee:** Chaotic coupled oscillators diverge exponentially from any tiny error, making long-horizon $t \mapsto \boldsymbol{\theta}(t)$ extrapolation impossible for *all* models. Task 2 must be verified (by a perturbation unit test) to be **strictly quasi-periodic / non-chaotic** over the full $`[0, 3.5\,T_{\text{train}}]`$ horizon before any training runs.
-4. **Classical spectral reference & no `s1_res` tiling bug:** Include a classical **ridge-regularized Fourier-basis regression** reference so we know how hard each task is without deep learning, and implement `s1_res` with clean non-redundant $`(2H \to H)`$ weights (explicitly avoiding the duplicate-input tiling bug discovered in Gap 04).
+### Five Confounders That Must Be Controlled Upfront
+1. **Equal frequency-scale tuning (`w0`):** Fixing SIREN's $\omega_0 = 30$ while tuning `s1`'s input frequency scale is unfair. Every periodic and Fourier model (`rff_relu`, `lff_relu`, `snake`, `siren`, `cos_rand`, `cos_res`, `s1_stack`, `s1_res`) tunes its input frequency scale `w0` on the exact same lattice.
+2. **Leakage-free temporal validation split:** Tuning on *interpolation* points inside $`[0, T_{\text{train}}]`$ rewards high-frequency memorization that collapses OOD; tuning on the *test* extrapolation horizon is test leakage. Every model is therefore tuned on a **near-future validation horizon** $`(T_{\text{train}}, 1.5 T_{\text{train}}]`$ on validation seeds `100, 101`, and evaluated untouched on the **far-future test horizon** $`(1.5 T_{\text{train}}, 3.5 T_{\text{train}}]`$ on fresh seeds `0..4`.
+3. **Predictable oscillators:** Chaotic oscillators diverge exponentially from any tiny error, making long-horizon extrapolation impossible for every model. Task 2 only uses systems where a small change in the starting point grows by at most 100 times over the whole horizon. This limits the problem but does not prove that a system is non-chaotic.
+4. **Strong classical references:** On Task 1A, use a frequency-estimation method (matrix pencil), not a Fourier fit on a fixed frequency grid, which is far too weak (see below). Implement `s1_res` without the duplicate-input bug found in Gap 04.
+5. **Skip connection vs. circle (`cos_res` control):** `cos_res` has the same phase skip as `s1_res`, but feeds and reads out only $`\cos\theta`$. Without it, a win by `s1_res` cannot be credited to the circle.
 
-**Core Research Question:** On multi-frequency quasi-periodic waves, phase-modulated (FM) waves, and non-chaotic coupled non-linear oscillator trajectories, do frequency-controlled $S^1$ stacks (`s1_stack`, `s1_res`) achieve lower **far-future OOD extrapolation error** than parameter-matched `SIREN`, `cos_rand`, `Snake`, and `Learnable Fourier Features`?
+### What Was Known Before This Plan Was Fixed
+A small pilot on throwaway signals (seeds 900 and up, never used again): 8 settings per model, chosen on the near-future window, 3,000 steps, no weight decay, no noise. Errors are median nRMSE, where 1.0 is no better than predicting the mean.
+
+| Model | Task | Signals | Training error | Near-future error | Far-future error |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `cos_rand` | 1B | 6 | 0.001 | 1.05 | 1.09 |
+| `s1_stack` | 1B | 6 | 0.001 | 1.09 | 1.07 |
+| `s1_res` | 1B | 6 | 0.000 | 1.03 | 1.12 |
+| `cos_res` | 1B | 6 | 0.000 | 1.14 | 1.25 |
+| `lff_relu` | 1B | 6 | 0.001 | 0.99 | 1.04 |
+| `cos_rand` | 1A | 6 | 0.003 | 1.03 | 1.08 |
+| `lff_relu` | 1A | 6 | 0.002 | 0.99 | 1.06 |
+| `cos_rand` | 1A, training window 5 times longer | 4 | 0.001 | 0.93 | 1.14 |
+| `lff_relu` | 1A, training window 5 times longer | 4 | 0.000 | 0.97 | 1.04 |
+
+* **No network extrapolated.** All fit the training window almost perfectly and failed just beyond it. No single setting had a median far-future error below 1.0.
+* **Task 1A is easy for a classical method.** Matrix pencil had a median error of about $`10^{-8}`$ without noise and 0.11 with 5% noise. A ridge fit on a fixed frequency grid scored 1.30. On Task 1B matrix pencil also failed (1.31).
+* **Task 2 is hard for the simple reference.** Extending each phase in a straight line gave a median error of 62 degrees at the coupling used below, where random guessing gives 90. No network was trained on Task 2.
+
+The original gate would probably have ended with every model failing, so a feasibility check now comes first.
+
+**Core Research Question:** On multi-frequency quasi-periodic waves, phase-modulated (FM) waves, and non-chaotic coupled non-linear oscillator trajectories, do frequency-controlled $S^1$ stacks (`s1_stack`, `s1_res`) achieve lower **far-future OOD extrapolation error** than parameter-matched `cos_res`, `SIREN`, `cos_rand`, `Snake`, and `Learnable Fourier Features`? And first: does any of them extrapolate at all?
 
 ---
 
@@ -49,19 +71,37 @@ has **exact phase-modulation inductive bias**—composing a linear carrier phase
 3. **Strict temporal train / val / test split:**
    * **Train:** $`N_{\text{train}} = 400`$ points sampled on $`[0, T_{\text{train}}]`$ (uniformly spaced or jittered—fixed across all models for a given seed).
    * **Interpolation check (diagnostic only, never used for tuning):** 200 unseen points inside $`[0, T_{\text{train}}]`$.
-   * **Validation (tuning only, seeds `100, 101`):** 200 points on near-future horizon $`(T_{\text{train}}, 1.5\,T_{\text{train}}]`$.
-   * **Test (evaluation only, fresh seeds `0..4`):** 800 points on far-future horizon $`(1.5\,T_{\text{train}}, 3.5\,T_{\text{train}}]`$.
-4. **Fresh target draw per seed:** Each seed draws fresh frequencies, phases, and/or initial conditions (shared by all models on that seed) so no model wins by accidental alignment with one fixed waveform.
+   * **Validation (tuning only, seeds `100, 101`):** 200 points on near-future horizon $`(T_{\text{train}}, 1.5 T_{\text{train}}]`$.
+   * **Test (evaluation only, fresh seeds `0..4`):** 800 points on far-future horizon $`(1.5 T_{\text{train}}, 3.5 T_{\text{train}}]`$.
+4. **Fresh target draw per seed:** Each seed draws fresh frequencies, phases, couplings and initial conditions (shared by all models on that seed) so no model wins by accidental alignment with one fixed waveform.
 5. **Interior-verified tuning:** Adaptive lattice over `lr`, `wd`, input frequency scale `w0`, and hidden-layer scale `init_scale` on validation seeds `100, 101` until `interior == True`.
-6. **Consistent optimization:** Full-batch AdamW, 4,000 steps with cosine decay, weight decay on weight matrices only (not frequency/phase biases or residual gates), final-step evaluation. Diverged runs count as infinite error.
+6. **Consistent optimization:** Full-batch AdamW, 4,000 steps with cosine decay, weight decay on weight matrices only (not biases, residual gates or **input frequencies**, in any model, because shrinking a frequency shifts the phase over time), final-step evaluation. Diverged runs count as infinite error.
 
 ---
 
 ## 3. Experimental Suite
 
-All three tasks are compact 1D-input regressions (~20K params, full-batch batched training over seeds/configs), so the entire gate runs in **~1.5–2 hours on an Apple M1**.
+### Experiment 1 (Run Now): Feasibility Check, About 1 Hour on an Apple M1
+**Question:** can any network extrapolate these signals after a fuller search than the pilot?
 
-### Task 1A (Gate — Reference Benchmark): Incommensurate Multi-Frequency Wave
+* **Models:** `s1_res`, `cos_res`, `s1_stack`, `cos_rand` and `lff_relu`, on Tasks 1A, 1B and 2, without noise.
+* **Search:** 24 settings per model: `lr` in {0.001, 0.004}, `w0` in {0.5, 1, 2.5}, `init_scale` in {0.3, 1}, `wd` in {0, 0.1}. 4,000 steps, on four new signals (seeds `200..203`).
+* **Selection:** the setting with the lowest median near-future error. The far-future error of that setting is the result.
+* **These seeds are not used again.** The gate, if it runs, tunes on `100, 101` and evaluates on `0..4`.
+* **Time:** estimated from the pilot, which took 43 to 107 seconds for 48 runs when the laptop was awake. Run under `caffeinate`.
+
+**A task is feasible** if at least one network reaches a median far-future error **below 0.50 nRMSE** (Tasks 1A and 1B), or **below 45 degrees and below the straight-line reference** (Task 2).
+
+| Result | Next |
+| :--- | :--- |
+| Task 1B or Task 2 is feasible | Run the gate (Experiment 2) on the feasible primary tasks, plus Task 1A as a reference |
+| Only Task 1A is feasible | Stop. $S^1$ has no expected advantage there, and a classical method already solves it |
+| No task is feasible | Stop and write up as negative: none of these networks extrapolates, $S^1$ included |
+
+### Experiment 2 (Only if Feasible): The Gate
+Full tuning and all nine models on the feasible tasks, with the criteria in section 5. Time it before launching. The tasks are defined below and are the same in both experiments.
+
+### Task 1A (Reference Benchmark, Does Not Decide): Incommensurate Multi-Frequency Wave
 Classic periodic extrapolation benchmark (extending Ziyin et al., 2020 to quasi-periodic sums):
 
 ```math
@@ -72,29 +112,30 @@ f_{1A}(t) = \sum_{k=1}^{4} c_k \cos(\omega_k t + \phi_k), \qquad t_{\text{train}
 * **Horizons:** Train $`[0, 4\pi]`$, Val $`(4\pi, 6\pi]`$, Test $`(6\pi, 14\pi]`$.
 * **Metric:** Normalized RMSE (nRMSE; predicting the mean scores `1.0`), reported separately on interpolation, near-future val, and far-future test.
 
-### Task 1B (Gate — Compositional Benchmark): Phase-Modulated (FM) Wave
+### Task 1B (Primary — Compositional Benchmark): Phase-Modulated (FM) Wave
 Non-linearly composed periodic signal with infinite Bessel sidebands, designed to test compositional phase inductive bias:
 
 ```math
 f_{1B}(t) = \frac{1}{Z}\Big[\cos\big(\omega_1 t + \beta_1 \sin(\omega_2 t + \phi_2) + \phi_1\big) + 0.5\,\sin\big(\omega_3 t + \beta_2 \cos(\omega_1 t + \phi_1) + \phi_3\big)\Big]
 ```
 
-* **Parameters per seed:** $`\omega_1, \omega_2, \omega_3 \in [0.6, 3.0]`$ (distinct, incommensurate), modulation indices $`\beta_1, \beta_2 \in [1.0, 2.5]`$ (strong enough to produce 4–6 significant Bessel sidebands per carrier), normalized by empirical std $Z$ to unit variance.
+* **Parameters per seed:** $`\omega_1, \omega_2, \omega_3 \in [0.6, 3.0]`$ (at least 0.2 apart), modulation indices $`\beta_1, \beta_2 \in [1.0, 2.5]`$ (strong enough to produce 4–6 significant Bessel sidebands per carrier), divided by the standard deviation $Z$ of the signal over the full horizon, which is the same for every model.
 * **Horizons & Metric:** Same as Task 1A (Train $`[0, 4\pi]`$, Val $`(4\pi, 6\pi]`$, Test $`(6\pi, 14\pi]`$; test nRMSE).
 
-### Task 2 (Gate — Physical Benchmark): Non-Chaotic Coupled Non-Linear Oscillators
-Predict the future trajectory $`t \mapsto [\cos\boldsymbol{\theta}(t), \sin\boldsymbol{\theta}(t)]`$ of a **4-oscillator coupled Kuramoto-Sakaguchi ring** (or 2 coupled anharmonic/Duffing oscillators—lock the exact ODE before running; Kuramoto-Sakaguchi connects directly to Gaps 04 & 06!):
+### Task 2 (Primary — Physical Benchmark): Coupled Phase Oscillators
+Predict the future trajectory $`t \mapsto [\cos\boldsymbol{\theta}(t), \sin\boldsymbol{\theta}(t)]`$ of **four Kuramoto-Sakaguchi oscillators, each coupled to all the others** (the same type of system as in Gaps 04 and 06):
 
 ```math
 \dot{\theta}_i = \omega_i + \sum_{j=1}^{4} K_{ij}\sin(\theta_j - \theta_i + \gamma_{ij}), \qquad i = 1, \dots, 4
 ```
 
-* **Non-chaos regime (verified in unit tests):** Choose moderate coupling $K$ and natural frequencies $`\omega_i \in [0.5, 2.5]`$ in the **quasi-periodic / partially locked torus regime** (distinct effective frequencies, strong non-sinusoidal waveforms). Verify numerically for every seed that perturbing $`\boldsymbol{\theta}(0)`$ by $`10^{-6}`$ keeps trajectory divergence below $`10^{-3}`$ rad across the entire $`[0, 3.5\,T_{\text{train}}]`$ horizon (confirming zero positive Lyapunov exponent).
+* **Parameters per seed:** $`\omega_i \sim \mathcal{U}[0.5, 2.5]`$, $`K_{ij} \sim \mathcal{N}(0, 0.25^2)`$ with $`K_{ii} = 0`$, $`\gamma_{ij} \sim \mathcal{U}[-\pi/2, \pi/2]`$, and random starting phases.
+* **A draw is rejected and redrawn** if a $`10^{-6}`$ change in the starting phases grows by more than 100 times over $`[0, 42]`$, or if all four oscillators lock to one frequency. In the pilot, the largest growth at this coupling was 70 times, and 7% of draws were fully locked.
 * **Horizons:** Train on $`[0, 12]`$ (400 RK4 steps, ~2–4 cycles), Val on $`(12, 18]`$, Test on $`(18, 42]`$ (2× further beyond training).
-* **Loss & Metric:** Circular cosine loss during training; **median mean angular error in degrees** on the far-future test horizon $`(18, 42]`$ (alongside trivial constant-velocity linear phase extrapolation $`\hat{\theta}_i(t) = \hat{\omega}_i t + \hat{\theta}_{i,0}`$ fitted on the training window!).
+* **Loss & Metric:** Circular cosine loss during training; **median mean angular error in degrees** on the far-future test horizon $`(18, 42]`$, next to a straight-line reference that extends each phase at constant speed, $`\hat{\theta}_i(t) = \hat{\omega}_i t + \hat{\theta}_{i,0}`$, fitted on the training window.
 
-### Experiment 3 (Step 4 — Only if Gate Passes)
-1. **Horizon decay curves:** Extrapolation error as a function of forecast distance out to $`10\,T_{\text{train}}`$ (measuring phase drift rate vs. amplitude collapse).
+### Experiment 3 (Only if the Gate Passes)
+1. **Horizon decay curves:** Extrapolation error as a function of forecast distance out to $`10 T_{\text{train}}`$ (measuring phase drift rate vs. amplitude collapse).
 2. **Noise robustness:** Add Gaussian observation noise ($\sigma \in \lbrace 0.05, 0.10 \rbrace$) to training targets on Tasks 1B and 2 to test whether frequency-controlled $S^1$ resists overfitting noise into spurious high frequencies better than `SIREN` / `cos_rand` / `LFF`.
 3. **Autoregressive state-to-state rollout (Task 2):** Compare direct $`t \mapsto \boldsymbol{\theta}(t)`$ extrapolation against 1-step autoregressive rollout $`\boldsymbol{\theta}(t) \mapsto \boldsymbol{\theta}(t + \Delta t)`$ (connecting directly to Gap 04).
 
@@ -104,16 +145,19 @@ Predict the future trajectory $`t \mapsto [\cos\boldsymbol{\theta}(t), \sin\bold
 
 | Model | Layer 0 ($t \to h$) | Hidden Layers ($\ell = 1, 2$) | Readout | Role |
 | :--- | :--- | :--- | :--- | :--- |
-| **`s1_stack`** | `w0 * t + b -> [cos, sin]` | `Linear -> [cos, sin]` (critical/controlled `init_scale`) | Linear (normalized 2D for Task 2) | Feedforward $S^1$ stack |
-| **`s1_res`** | `theta_0 = w0 * t + b` | `theta += g * (A cos(theta) + B sin(theta) + c)` | `[cos(theta), sin(theta)] -> Linear` | Winding-preserving FM $S^1$ stack |
+| **`s1_stack`** | `w0 * t + b -> [cos, sin]` | `Linear -> [cos, sin]` (critical/controlled `init_scale`) | Linear (normalized 2D for Task 2) | Feedforward $S^1$ stack (secondary) |
+| **`cos_res`** | `theta_0 = w0 * t + b` | `theta += g * (A cos(theta) + c)` | `cos(theta) -> Linear` | Same phase skip without the pair |
+| **`s1_res`** | `theta_0 = w0 * t + b` | `theta += g * (A cos(theta) + B sin(theta) + c)` | `[cos(theta), sin(theta)] -> Linear` | **Primary $S^1$ model:** winding-preserving residual |
 | **`siren`** | `sin(w0 * W0 t + b0)` | `sin(W_l z + b_l)` (Sitzmann et al. init) | Linear | Canonical periodic MLP |
-| **`cos_rand`** | `cos(w0 * W0 t + b0)` | `cos(W_l z + b_l)` (uniform random phase biases) | Linear | Gap 01/04/05/06 scalar periodic champ |
+| **`cos_rand`** | `cos(w0 * W0 t + b0)` | `cos(W_l z + b_l)` (uniform random phase biases) | Linear | Plain `cos`, the strongest periodic baseline so far |
 | **`snake`** | `Snake(w0 * W0 t + b0)` | `Snake(W_l z + b_l)`, learnable per-layer or per-unit $a$ | Linear | Canonical periodic-extrapolation activation (Ziyin et al., 2020) |
 | **`lff_relu`** | `[cos(w0 * t + b), sin(w0 * t + b)]` (trainable `w0, b`) | `Linear -> ReLU` | Linear | Learnable Fourier Features + ReLU MLP |
 | **`rff_relu`** | `[cos(w0 * t + b), sin(w0 * t + b)]` (**frozen** `w0, b`) | `Linear -> ReLU` | Linear | Fixed Random Fourier Features (Tancik et al., 2020) |
 | **`relu`** | `ReLU(W0 t + b0)` | `Linear -> ReLU` | Linear | Non-periodic sanity baseline (expected to fail OOD) |
 
-*(Plus a classical reference: regularized Fourier-series regression on Tasks 1A/1B, and linear frequency regression $`\hat{\omega}_i t + \hat{\theta}_{i,0}`$ on Task 2.)*
+In `s1_stack`, `s1_res`, `cos_res` and the Fourier-feature models, `w0 * t` means a separate frequency for each unit, drawn from a normal distribution with standard deviation `w0`. It is trainable except in `rff_relu`.
+
+*(Plus classical references: matrix pencil on Tasks 1A/1B, and the straight-line phase fit $`\hat{\omega}_i t + \hat{\theta}_{i,0}`$ on Task 2.)*
 
 ---
 
@@ -121,12 +165,14 @@ Predict the future trajectory $`t \mapsto [\cos\boldsymbol{\theta}(t), \sin\bold
 
 "Better" means **at least 15% lower median far-future test error** across 5 fresh seeds **and** a win on **at least 4 of 5 paired seeds** (matching Gaps 04 and 06). If both medians are below `0.01` nRMSE (Tasks 1A/1B) or `0.5°` (Task 2), treat it as a tie.
 
+These criteria apply only if Experiment 2 runs. The feasibility rule is in section 3. `s1_res` is the only primary $S^1$ model, so $S^1$ gets one chance per test.
+
 ### Primary (these decide the gate)
-* **P1 (Compositional FM extrapolation, Task 1B):** Either `s1_stack` or `s1_res` is **better** than **all six** baselines (`siren`, `cos_rand`, `snake`, `lff_relu`, `rff_relu`, `relu`) on far-future test nRMSE (`(6*pi, 14*pi]`), while achieving test nRMSE **below 0.30** (proving genuine extrapolation, not just slightly less failure).
-* **P2 (Coupled oscillator trajectory extrapolation, Task 2):** Either `s1_stack` or `s1_res` is **better** than **all six** baselines on far-future test angular error (`(18, 42]`), while also beating the linear-phase reference $`\hat{\omega}_i t + \hat{\theta}_{i,0}`$.
+* **P1 (Compositional FM extrapolation, Task 1B):** `s1_res` is **better** than **all seven** baselines (`cos_res`, `siren`, `cos_rand`, `snake`, `lff_relu`, `rff_relu`, `relu`) on far-future test nRMSE (`(6*pi, 14*pi]`), while achieving test nRMSE **below 0.30** (proving genuine extrapolation, not just slightly less failure).
+* **P2 (Coupled oscillator trajectory extrapolation, Task 2):** `s1_res` is **better** than **all seven** baselines on far-future test angular error (`(18, 42]`), while also beating the linear-phase reference $`\hat{\omega}_i t + \hat{\theta}_{i,0}`$.
 
 ### Secondary (reported, do not decide the gate)
-* **H1 (Task 1A sanity check):** On linear superpositions (Task 1A), verify whether `s1_stack`/`s1_res` at least matches `siren`, `cos_rand`, `snake`, and `lff_relu` (no regression on simple sums of waves), while `relu` and `rff_relu` fail OOD.
+* **H1 (Task 1A sanity check):** On linear superpositions (Task 1A), report whether `s1_stack`/`s1_res` at least matches `siren`, `cos_rand`, `snake`, and `lff_relu`, and how far all of them are from matrix pencil.
 * **H2 (Interpolation vs. extrapolation decoupling):** Report the correlation between interpolation nRMSE and far-future test nRMSE across models—testing whether models that interpolate best (`lff_relu`, unconstrained `siren`) overfit frequencies and extrapolate worse.
 * **H3 (`s1_res` vs. `s1_stack`):** Test whether the explicit phase-modulation skip structure of `s1_res` specifically beats plain `s1_stack` on Task 1B (FM wave) and Task 2 (coupled oscillators).
 
@@ -134,11 +180,15 @@ Predict the future trajectory $`t \mapsto [\cos\boldsymbol{\theta}(t), \sin\bold
 
 | P1 (Task 1B FM) | P2 (Task 2 Oscillators) | Conclusion | Next |
 | :---: | :---: | :--- | :--- |
-| Pass | Pass | Strong positive: frequency-controlled $S^1$ beats `SIREN`, `cos`, `Snake`, and `LFF` on compositional & oscillator extrapolation | Proceed to Step 4 (long horizons, noise, autoregressive rollout) |
-| Pass | Fail | Advantage restricted to explicit FM / phase-modulation structure | Run targeted Step 4 on FM + noise robustness |
-| Fail | Pass | Advantage specific to toroidal oscillator trajectories | Run targeted Step 4 on Task 2 horizons + autoregressive rollout |
-| Fail | Fail (beats `relu`/`rff`/`snake`, loses/ties `siren`/`cos_rand`/`lff_relu`) | Periodic/Fourier inductive bias explains the gain, not $S^1$ geometry | Stop and write up as negative |
-| Fail | Fail (all models fail, test nRMSE > 0.5) | Gradient descent frequency local minima dominate all architectures | Stop and write up as negative (optimization bottleneck) |
+| Pass | Pass | $S^1$ beats every baseline, including the same skip with cosine only | Experiment 3, then reconsider the Gap 02 training gate |
+| Pass | Fail or not feasible | Advantage limited to signals built from phase modulation | Experiment 3 on Task 1B only |
+| Fail or not feasible | Pass | Advantage limited to oscillator trajectories | Experiment 3 on Task 2 only |
+| Fail or not feasible | Fail or not feasible | Not supported | Stop and write up as negative |
+
+**If a test fails,** the write-up says which baselines `s1_res` failed to beat:
+* **Loses to or ties `cos_res`, beats the rest:** the phase skip explains the gain, not the circle.
+* **Loses to or ties `siren`, `cos_rand` or `lff_relu`:** ordinary periodic features are enough.
+* **Beats all baselines but misses the absolute limit (0.30 nRMSE, or the straight-line reference):** it only fails less badly.
 
 ---
 
@@ -146,17 +196,16 @@ Predict the future trajectory $`t \mapsto [\cos\boldsymbol{\theta}(t), \sin\bold
 
 1. **Read core prior art first:** Read **Ziyin et al. (2020)** (`../papers/ziyin2020_snake_periodic.pdf`, Snake), **Tancik et al. (2020)** (`../papers/tancik2020_fourier_features.pdf`, Fourier Features), **Xu et al. (2021)** (`../papers/xu2021_how_networks_extrapolate.pdf`), and **Sitzmann et al. (2020)** (`../papers/sitzmann2020_siren.pdf`). Verify whether any of them already tests FM waves or coupled Kuramoto trajectory extrapolation with $S^1$ / `s1_res` stacks.
 2. **Build `extrap_lib.py` + `test_extrap_lib.py`:**
-   * Implement Tasks 1A, 1B, and 2 (RK4 Kuramoto-Sakaguchi), all 8 parameter-matched models, and the batched AdamW engine.
+   * Implement Tasks 1A, 1B, and 2 (RK4 Kuramoto-Sakaguchi), all 9 parameter-matched models, and the batched AdamW engine.
    * Unit tests:
-     * Verify Tasks 1A and 1B have unit variance and strictly non-repeating incommensurate frequencies.
-     * **Non-chaos check on Task 2:** Verify for all tuning and evaluation seeds (`0..4, 100, 101`) that a $`10^{-6}`$ initial perturbation stays below $`10^{-3}`$ rad across $`[0, 42]`$, and that the trajectory is genuinely non-sinusoidal (significant energy above linear phase drift).
-     * Verify `s1_res` uses every weight parameter cleanly (no redundant tiled inputs) and all 8 models match parameter counts within 2%.
+     * Verify Tasks 1A and 1B have the stated variance and minimum frequency spacing.
+     * Verify for every Task 2 seed used that perturbation growth stays below 100 times and the oscillators are not all locked.
+     * Verify that `s1_res` can represent Task 1B exactly with hand-set weights, and that matrix pencil recovers Task 1A without noise.
+     * Verify `s1_res` uses every weight parameter cleanly (no redundant tiled inputs) and all 9 models match parameter counts within 2%.
      * Verify tuning uses **only** the near-future validation window and never reads the far-future test window.
-3. **Run the Gate (~1.5–2 hours on Apple M1):**
-   * Tune `lr`, `wd`, `w0`, and `init_scale` on seeds `100, 101` (interior-verified).
-   * Evaluate all 8 models on fresh seeds `0..4` across Tasks 1A, 1B, and 2; save raw CSVs/JSONs to `results/` and summarize in `gate_experiments.ipynb`.
-   * Apply the Gate Decision Rule without moving the goalposts.
-4. **If the gate passes:** Run Experiment 3 (long-horizon decay to $`10\,T_{\text{train}}`$, noisy targets, and autoregressive rollout).
+3. **Run Experiment 1 (feasibility, about 1 hour)** and apply its decision table. Save raw results to `results/` and summarize them in `feasibility_experiments.ipynb`.
+4. **Only if a primary task is feasible, run the gate:** tune on seeds `100, 101` until the best setting is inside the grid, evaluate on seeds `0..4`, and apply the decision rule without moving the goalposts.
+5. **Only if the gate passes, run Experiment 3** (long horizons, noise, autoregressive rollout).
 
 Results go in this file under [`## 8. Results`](#8-results), whichever way they turn out.
 
@@ -169,9 +218,10 @@ Results go in this file under [`## 8. Results`](#8-results), whichever way they 
 3. **Tancik, M., Srinivasan, P. P., Mildenhall, B., Fridovich-Keil, S., Raghavan, N., Singhal, U., Ramamoorthi, R., Barron, J. T., & Ng, R. (2020).** *Fourier Features Let Networks Learn High Frequency Functions in Low Dimensional Domains.* **NeurIPS 2020**. [PDF](../papers/tancik2020_fourier_features.pdf) · [arXiv:2006.10739](https://arxiv.org/abs/2006.10739)
 4. **Xu, K., Zhang, M., Li, J., Du, S. S., Kawarabayashi, K.-i., & Jegelka, S. (2021).** *How Neural Networks Extrapolate: From Feedforward to Graph Neural Networks.* **ICLR 2021**. [PDF](../papers/xu2021_how_networks_extrapolate.pdf) · [arXiv:2009.11848](https://arxiv.org/abs/2009.11848)
 5. **Parascandolo, G., Huttunen, H., & Virtanen, T. (2017).** *Taming the waves: sine as activation function in deep neural networks.* **ICLR 2017 submission** (OpenReview).
+6. **Hua, Y., & Sarkar, T. K. (1990).** *Matrix pencil method for estimating parameters of exponentially damped/undamped sinusoids in noise.* **IEEE Trans. Acoustics, Speech, and Signal Processing**, 38(5), 814–824.
 
 ---
 
 ## 8. Results
 
-*Pending execution of Step 1 (prior-art check) and Step 3 (Gate).*
+*Pending. Only the pilot in section 1 has been run.*
